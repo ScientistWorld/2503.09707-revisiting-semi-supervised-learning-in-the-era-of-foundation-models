@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: pending
 gpus: 1
 test: false
-milestone: core_claim_plus
-notes: "Continuation audit fixed evaluator honesty and baseline/script portability issues. PET reproduction remains valid at core_claim_plus on DTD 3-shot and 6-shot; full multi-backbone V-PET is not implemented."
+milestone: core_claim
+notes: ""
