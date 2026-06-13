@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -33,5 +33,10 @@
 - Scores were non-random and PET exceeded ST (44.52% vs. 42.87%), but PET did not exceed labeled-only teachers, so `core_claim` is not reached.
 - Fixed the student-training protocol to use labeled-plus-pseudo batches and prepared a paper-scale 50/30 epoch run.
 
+### [2026-06-13 19:47] - core_claim
+- Reviewed successful job `ceda2671-06f`: the paper-scale 50/30 CLIP PEFT PET run completed and validation passed.
+- PET mean-label reached 58.19% on DTD N3, beating labeled-only LoRA (55.64%), labeled-only adapter (57.34%), and single-source ST (55.96%).
+- Added DTD N6 as the next evaluation setting to test whether the same claim holds with six labels per class.
+
 ## Stop Justification
-- Not stopped; a paper-scale PEFT schedule job is being submitted to pursue `core_claim`.
+- Not stopped; a DTD N6 expansion job is being submitted to pursue `core_claim_plus`.

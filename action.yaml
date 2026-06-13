@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: method_runs
-notes: "Run paper-scale 50/30 CLIP PEFT PET on DTD N3 with labeled-plus-pseudo student batches to pursue core_claim."
+milestone: core_claim
+notes: "Run DTD N6 CLIP PEFT PET with the 50/30 schedule, then evaluate combined N3+N6 scores to pursue core_claim_plus."

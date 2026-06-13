@@ -26,6 +26,7 @@ if [ "$backend" = "feature" ]; then
   python method/vpet_features.py \
     --splits "$split_file" \
     --output-dir "$run_dir" \
+    --experiment "dtd_n${shots}_clip_pet" \
     --shots "$shots" \
     --teacher-epochs "$teacher_epochs" \
     --student-epochs "$student_epochs" \
@@ -34,6 +35,7 @@ else
   python method/vpet_clip_peft.py \
     --splits "$split_file" \
     --output-dir "$run_dir" \
+    --experiment "dtd_n${shots}_clip_pet" \
     --shots "$shots" \
     --teacher-epochs "$teacher_epochs" \
     --student-epochs "$student_epochs" \
