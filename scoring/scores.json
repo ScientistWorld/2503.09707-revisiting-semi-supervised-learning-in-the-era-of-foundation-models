@@ -19,6 +19,26 @@
           "top1_accuracy": 55.95744680851064
         }
       }
+    },
+    "dtd_n6_clip_pet": {
+      "results": {
+        "labeled_only_adapter": {
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 62.12765957446808
+        },
+        "labeled_only_lora": {
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 59.62765957446808
+        },
+        "pet_mean_label": {
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 64.84042553191489
+        },
+        "st_lora": {
+          "pseudo_label_sources": 1,
+          "top1_accuracy": 59.41489361702128
+        }
+      }
     }
   }
 }
