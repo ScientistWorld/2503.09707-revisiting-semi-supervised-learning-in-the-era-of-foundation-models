@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: secondary_claims**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -26,5 +26,10 @@
 - Reproduced the secondary VFM-source ensemble claim on DTD N3: the CLIP-B + ViT-B-IN21K mean-label student outperformed the corresponding single-source pseudo-label students.
 - `python validate.py --compare` passes; the remaining validator score-count print is cosmetic and comes from read-only `validate.py`, while the comparison table covers all three scored experiments.
 
+### [2026-06-13 21:56] - core_claim_plus
+- Post-reproducer validation rejected the VFM-source ablation because the reproduced ViT-B-IN21K single-source result was 51.01% while the paper reports 25.27% in Appendix B.6 Table 11.
+- Rechecked the paper value and removed `dtd_n3_vfm_ensemble` from the active scored target set rather than changing the reference or keeping an inconsistent score.
+- The validated PET experiments on DTD N3 and DTD N6 remain active and support `core_claim_plus`.
+
 ## Stop Justification
-- Stopped at `secondary_claims`. The packaged environment now covers the core PET result on two DTD shot-count settings plus one secondary VFM-source pseudo-label diversity ablation; broader VTAB/Table 3 coverage remains future work.
+- Stopped at `core_claim_plus`. The packaged environment covers the core PET result on two DTD shot-count settings; the VFM-source ablation is left as unclaimed future work because the public ViT-B-IN21K reproduction did not match the paper-reported scale.

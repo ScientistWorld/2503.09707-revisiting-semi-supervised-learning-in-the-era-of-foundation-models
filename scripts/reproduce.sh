@@ -25,5 +25,4 @@ export VPET_EVAL_BATCH_SIZE="${VPET_EVAL_BATCH_SIZE:-64}"
 
 bash scripts/method.sh 3
 bash scripts/method.sh 6
-bash scripts/vfm_ensemble.sh 3
-bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6 checkpoints/vfm_ensemble_dtd_n3
+bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6

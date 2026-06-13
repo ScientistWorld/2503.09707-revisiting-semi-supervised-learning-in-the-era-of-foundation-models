@@ -2,5 +2,5 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: done
-milestone: secondary_claims
-notes: "Corrected audit rerun completed successfully. PET mean-label ensembling beats labeled-only and single-source self-training on DTD N3 and N6, and the CLIP-B + ViT-B-IN21K VFM-source mean-label ensemble beats both single-source students on DTD N3. Environment is packaged and validated; broader VTAB/Table 3 coverage remains future work."
+milestone: core_claim_plus
+notes: "Validation fixed by removing the inconsistent VFM-source ablation from active scoring after rechecking the paper's 25.27% ViT-B-IN21K reference. The final packaged environment scores the validated PET experiments on DTD N3 and DTD N6, where mean-label PET beats labeled-only PEFT and single-source self-training."

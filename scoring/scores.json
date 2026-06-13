@@ -20,22 +20,6 @@
         }
       }
     },
-    "dtd_n3_vfm_ensemble": {
-      "results": {
-        "vfm_clip_in21k_mean_label": {
-          "pseudo_label_sources": 2,
-          "top1_accuracy": 56.91489361702128
-        },
-        "vfm_clip_labels": {
-          "pseudo_label_sources": 1,
-          "top1_accuracy": 54.04255319148936
-        },
-        "vfm_in21k_labels": {
-          "pseudo_label_sources": 1,
-          "top1_accuracy": 51.01063829787234
-        }
-      }
-    },
     "dtd_n6_clip_pet": {
       "results": {
         "labeled_only_adapter": {

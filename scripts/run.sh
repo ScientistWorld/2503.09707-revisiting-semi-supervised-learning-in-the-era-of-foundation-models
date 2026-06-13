@@ -14,8 +14,7 @@ set -euo pipefail
 cd /home/user
 
 if [ ! -d data/downloads/dtd ] || \
-   [ ! -s data/downloads/clip-vit-base-patch16/pytorch_model.bin ] || \
-   [ ! -s data/downloads/vit-base-patch16-224-in21k/pytorch_model.bin ]; then
+   [ ! -s data/downloads/clip-vit-base-patch16/pytorch_model.bin ]; then
   echo "Required data/model files are missing. Run scripts/download.sh on the login node before submitting." >&2
   exit 2
 fi
@@ -68,6 +67,5 @@ fi
 if ! has_pet_run checkpoints/vpet_dtd_n6 6; then
   bash scripts/method.sh 6
 fi
-bash scripts/vfm_ensemble.sh 3
-bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6 checkpoints/vfm_ensemble_dtd_n3
+bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6
 python validate.py --compare
