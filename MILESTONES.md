@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: secondary_claims**
 
 ## Progress Log
 
@@ -20,5 +20,11 @@
 - Fixed audit issues: removed the feature-cache surrogate from `method/`, stripped explicit unlabeled/test labels from public split files, made evaluation infer test labels independently, and replaced the adapter teacher with an AdaptFormer-style feed-forward adapter branch.
 - The next job must rerun PET N3/N6 and the VFM-source ensemble before restoring `core_claim_plus` or claiming `secondary_claims`.
 
+### [2026-06-13 21:50] - secondary_claims
+- Job `736742b1-49b` completed successfully after the audit fixes.
+- Restored `core_claim_plus`: corrected PET mean-label ensembling outperformed labeled-only LoRA, labeled-only adapter, and single-source self-training on both DTD N3 and DTD N6.
+- Reproduced the secondary VFM-source ensemble claim on DTD N3: the CLIP-B + ViT-B-IN21K mean-label student outperformed the corresponding single-source pseudo-label students.
+- `python validate.py --compare` passes; the remaining validator score-count print is cosmetic and comes from read-only `validate.py`, while the comparison table covers all three scored experiments.
+
 ## Stop Justification
-- Not stopped. Next action submits the corrected PET plus VFM-source ensemble job.
+- Stopped at `secondary_claims`. The packaged environment now covers the core PET result on two DTD shot-count settings plus one secondary VFM-source pseudo-label diversity ablation; broader VTAB/Table 3 coverage remains future work.

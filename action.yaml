@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: false
-milestone: core_claim
-notes: "After audit fixes, rerun DTD N3/N6 PET with the AdaptFormer-style adapter branch and label-stripped public splits, then run the DTD N3 CLIP-B + ViT-B-IN21K VFM-source ensemble and evaluate all targets."
+action: done
+milestone: secondary_claims
+notes: "Corrected audit rerun completed successfully. PET mean-label ensembling beats labeled-only and single-source self-training on DTD N3 and N6, and the CLIP-B + ViT-B-IN21K VFM-source mean-label ensemble beats both single-source students on DTD N3. Environment is packaged and validated; broader VTAB/Table 3 coverage remains future work."
