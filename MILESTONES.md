@@ -44,4 +44,4 @@
 - Combined `scoring/scores.json` now covers both DTD N3 and N6 experiments.
 
 ## Stop Justification
-- Stopping at `core_claim_plus`: the core PET claim is reproduced on DTD N3 and confirmed on the additional DTD N6 setting. Full V-PET across multiple VFM backbones remains a larger extension.
+- Completed at milestone `core_claim_plus`.

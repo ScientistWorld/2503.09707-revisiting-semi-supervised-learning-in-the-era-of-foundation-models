@@ -1,26 +1,116 @@
+# Overview
+
+- **Paper ID:** 2503.09707
+- **Title:** Revisiting Semi-Supervised Learning in the Era of Foundation Models
+- **Domain:** Computer Vision / Semi-Supervised Image Classification
+- **TL;DR:** The paper argues that SSL with vision foundation models should exploit diverse PEFT pseudo-labels, yielding a simple self-training baseline that improves few-shot classification.
+
+## Short Summary
+
+The paper studies semi-supervised learning when models start from pretrained vision foundation backbones such as CLIP and DINOv2. It finds that PEFT on scarce labels is already highly competitive with traditional SSL methods, then builds on that observation by ensembling pseudo-labels from diverse PEFT/backbone teachers. The proposed V-PET pipeline converts teacher predictions to one-hot labels, averages those labels, and trains a final PEFT student on all pseudo-labeled examples. The main experiments use VTAB-style datasets where frozen foundation features are not already saturated.
+
+## Key Results
+
+- On the 12-setting benchmark, V-PET has the best average performance among the compared self-training and SSL methods in Table 3.
+- On DTD 3-shot with CLIP LoRA, PET improves over ST from 58.94% to 63.35% Top-1, while V-PET reaches 65.59%.
+- The paper reports that mean-label ensembling is more robust than averaging logits or probabilities because different VFM/PEFT teachers have incompatible confidence scales.
+
+---
+
 # Problem Definition
-
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
 
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+How should semi-supervised image classification be evaluated and improved when the learner starts from a strong pretrained vision foundation model rather than from random initialization?
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
+Classic semi-supervised algorithms were largely designed for training models from scratch. Modern vision systems commonly adapt pretrained foundation models with very limited labels, so a useful benchmark must test whether unlabeled data still provides measurable benefit in that setting.
 
 ## Success Criteria
 
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+A successful solution should improve Top-1 test accuracy on few-shot image classification while using the same labeled set, unlabeled set, pretrained backbone family, and evaluation split. It should also report the amount of pseudo-label supervision used so improvements cannot come only from unbounded ensembling or resource scaling.
+
+---
+
+# Paper's Method
+
+## Key Contribution
+
+The paper proposes VFM-PEFT Ensemble Training (V-PET), a simple self-training approach for semi-supervised learning with vision foundation models. Its central claim is that diverse pseudo-labels from parameter-efficiently fine-tuned foundation models are strong enough to use without confidence filtering.
+
+## Approach
+
+V-PET first fine-tunes multiple frozen vision foundation model backbones using multiple PEFT methods on the small labeled set. Each trained teacher predicts a hard class for every unlabeled image. The hard predictions are converted to one-hot vectors and averaged across teachers, producing a soft mean-label pseudo-label for each unlabeled image. A final PEFT student is then reinitialized from the original pretrained backbone and trained in one round on all pseudo-labeled unlabeled examples, with confidence threshold zero.
+
+## Main Claims
+
+The primary claim is that mean-label pseudo-label ensembling across diverse PEFT/foundation-model teachers outperforms labeled-only PEFT and single-source self-training on the proposed VTAB-derived SSL benchmark. Secondary claims are that PEFT often beats traditional SSL fine-tuning in the foundation-model regime, mean labels are preferable to mean logits or probabilities when teacher scales differ, and unsupervised validation criteria reduce hyperparameter-selection leakage.
+
+---
+
+# Evaluation
+
+## Metrics
+
+The primary metric is Top-1 classification accuracy on the held-out test split, reported as a percentage. The constraint metric is `pseudo_label_sources`, the number of independently trained models whose pseudo-labels are used for the unlabeled training set; lower is preferred at fixed accuracy because it reflects a smaller ensemble budget.
+
+## Baselines and Targets
+
+The reproduction targets DTD 3-shot and 6-shot settings with a CLIP ViT-B backbone. Paper reference points from Table 3 are labeled-only LoRA, labeled-only AdaptFormer, single-source self-training, and PEFT pseudo-label ensembling. The proposed method targets are 63.35% Top-1 for DTD 3-shot and 68.20% Top-1 for DTD 6-shot in the CLIP LoRA PET setting with two pseudo-label sources.
+
+## Evaluation Protocol
+
+Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
+
+---
+
+# Reproduction Log
+
+### Iteration 1: gpt-5.5
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 36m | **GPU**: 1.0h
+- **Jobs**: 6 total (4 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 18:55] - none
+- Read the paper and identified V-PET as supervised PEFT teachers, one-hot pseudo-label generation, mean-label ensembling, and one-round self-training.
+- Implemented the initial DTD 3-shot CLIP ViT-B/16 PET reproduction pipeline and evaluator.
+- Downloaded DTD and CLIP ViT-B/16 resources for the first compute job.
+
+### [2026-06-13 19:08] - none
+- Reviewed failed job `983b9edf-938`: container setup completed, but Transformers rejected loading the CLIP `.bin` checkpoint with Torch 2.5 due to the CVE-2025-32434 safety gate.
+- Updated the reproducible setup to install Torch 2.6.0 / torchvision 0.21.0 from the CUDA 12.4 wheel index and reduced the next smoke job to one epoch with a smaller feature-encoding batch size.
+
+### [2026-06-13 19:20] - none
+- Reviewed successful job `0db48536-89f`: the diagnostic feature-head path ran end-to-end and wrote `scoring/scores.json`, but accuracies were near random and do not demonstrate the core claim.
+- Added a transformer-level CLIP PEFT implementation with LoRA attention updates and adapter residual modules so the next job runs the paper's model-level PEFT computation rather than a frozen-feature shortcut.
+
+### [2026-06-13 19:32] - method_runs
+- Reviewed successful job `28faab2f-c24`: transformer-level CLIP PEFT teachers, one-hot pseudo-label generation, mean-label ensembling, and ST/PET students executed end-to-end and wrote `scoring/scores.json`.
+- Scores were non-random and PET exceeded ST (44.52% vs. 42.87%), but PET did not exceed labeled-only teachers, so `core_claim` is not reached.
+- Fixed the student-training protocol to use labeled-plus-pseudo batches and prepared a paper-scale 50/30 epoch run.
+
+### [2026-06-13 19:47] - core_claim
+- Reviewed successful job `ceda2671-06f`: the paper-scale 50/30 CLIP PEFT PET run completed and validation passed.
+- PET mean-label reached 58.19% on DTD N3, beating labeled-only LoRA (55.64%), labeled-only adapter (57.34%), and single-source ST (55.96%).
+- Added DTD N6 as the next evaluation setting to test whether the same claim holds with six labels per class.
+
+### [2026-06-13 20:28] - core_claim_plus
+- Reviewed successful job `63b4c843-aab`: DTD N6 CLIP PEFT PET completed on a normal node and validation passed.
+- PET mean-label reached 64.84% on DTD N6, beating labeled-only LoRA (59.63%), labeled-only adapter (62.13%), and single-source ST (59.41%).
+- Combined `scoring/scores.json` now covers both DTD N3 and N6 experiments.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim_plus**
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Completed at milestone `core_claim_plus`.
