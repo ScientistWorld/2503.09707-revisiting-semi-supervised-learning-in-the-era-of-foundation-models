@@ -61,7 +61,7 @@ The reproduction targets DTD 3-shot and 6-shot settings with a CLIP ViT-B backbo
 
 ## Evaluation Protocol
 
-Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
+Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, matches predictions to eval-owned test labels from `data/dtd_n*_seed0.json` by `relpath`, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
 
 ---
 
@@ -105,12 +105,33 @@ Use DTD split 1. Sample exactly N labeled examples per class from the official t
 
 </details>
 
+### Iteration 2: gpt-5.5
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 8m | **GPU**: 0.0h
+- **Jobs**: 6 total (4 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 20:37] - core_claim_plus
+- Audited continuation state and confirmed the main path implements PET, not a generic surrogate.
+- Fixed evaluator honesty issues by scoring against eval-owned DTD split labels and requiring pseudo-label source metadata.
+- Fixed the random baseline script and repository-root handling in shell scripts.
+- `core_claim_plus` remains justified for PET on DTD 3-shot and 6-shot; full multi-backbone V-PET remains out of scope for this workspace.
+
+### [2026-06-13 20:31] - core_claim_plus
+- Completed PET reproduction on DTD 3-shot and DTD 6-shot using transformer-level CLIP PEFT teachers.
+- Mean-label PET outperformed labeled-only PEFT and single-source self-training on both reproduced settings.
+- `python validate.py --compare` passes for scoring, structure, import separation, and shared-path checks.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `core_claim_plus`.
