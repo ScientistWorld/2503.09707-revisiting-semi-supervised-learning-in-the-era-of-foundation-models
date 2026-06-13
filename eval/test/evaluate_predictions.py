@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -80,12 +81,68 @@ def infer_split_path(run_dir: Path, metadata: dict) -> Path:
     return split_path
 
 
-def top1_accuracy(rows: list[dict], slice_by_relpath: dict[str, int], full_by_relpath: dict[str, int]) -> float:
+def softmax_confidence(logits: list[float]) -> float:
+    if not logits:
+        raise ValueError("logits must be a non-empty list when confidence is absent")
+    values = [float(value) for value in logits]
+    max_logit = max(values)
+    exp_sum = sum(math.exp(value - max_logit) for value in values)
+    return 1.0 / exp_sum
+
+
+def row_confidence(row: dict) -> float:
+    confidence = row.get("confidence")
+    if confidence is None:
+        if "logits" not in row:
+            raise ValueError("prediction rows must include confidence or logits for calibration scoring")
+        confidence = softmax_confidence(row["logits"])
+    confidence = float(confidence)
+    if not 0.0 <= confidence <= 1.0:
+        raise ValueError(f"prediction confidence must be in [0, 1], got {confidence}")
+    if "logits" in row:
+        derived = softmax_confidence(row["logits"])
+        if abs(confidence - derived) > 1e-3:
+            raise ValueError(
+                f"prediction confidence {confidence} does not match max softmax(logits) {derived}"
+            )
+    return confidence
+
+
+def expected_calibration_error(confidence_rows: list[tuple[float, bool]], bins: int = 10) -> float:
+    if not confidence_rows:
+        raise ValueError("cannot compute calibration on an empty slice")
+    total = len(confidence_rows)
+    ece = 0.0
+    for index in range(bins):
+        lo = index / bins
+        hi = (index + 1) / bins
+        in_bin = [
+            (confidence, correct)
+            for confidence, correct in confidence_rows
+            if (lo <= confidence < hi) or (index == bins - 1 and confidence == 1.0)
+        ]
+        if not in_bin:
+            continue
+        avg_confidence = sum(confidence for confidence, _ in in_bin) / len(in_bin)
+        accuracy = sum(1 for _, correct in in_bin if correct) / len(in_bin)
+        ece += (len(in_bin) / total) * abs(avg_confidence - accuracy)
+    return 100.0 * ece
+
+
+def prediction_metrics(
+    rows: list[dict],
+    slice_by_relpath: dict[str, int],
+    full_by_relpath: dict[str, int],
+    num_classes: int,
+) -> dict[str, float]:
     if not rows:
         raise ValueError("prediction file is empty")
     seen = set()
     correct = 0
     evaluated = 0
+    per_class_correct = defaultdict(int)
+    per_class_total = defaultdict(int)
+    confidence_rows = []
     for row in rows:
         relpath = row.get("relpath")
         if relpath not in full_by_relpath:
@@ -93,9 +150,17 @@ def top1_accuracy(rows: list[dict], slice_by_relpath: dict[str, int], full_by_re
         if relpath in seen:
             raise ValueError(f"prediction file has duplicate relpath: {relpath}")
         seen.add(relpath)
+        prediction = int(row["prediction"])
+        if not 0 <= prediction < num_classes:
+            raise ValueError(f"prediction {prediction} is outside the {num_classes}-class label space")
         if relpath in slice_by_relpath:
-            correct += int(row["prediction"]) == slice_by_relpath[relpath]
+            label = slice_by_relpath[relpath]
+            is_correct = prediction == label
+            correct += is_correct
             evaluated += 1
+            per_class_correct[label] += int(is_correct)
+            per_class_total[label] += 1
+            confidence_rows.append((row_confidence(row), is_correct))
 
     expected = set(full_by_relpath)
     if seen != expected:
@@ -108,7 +173,22 @@ def top1_accuracy(rows: list[dict], slice_by_relpath: dict[str, int], full_by_re
         )
     if evaluated != len(slice_by_relpath):
         raise ValueError(f"internal slice coverage error: evaluated {evaluated}, expected {len(slice_by_relpath)}")
-    return 100.0 * correct / len(slice_by_relpath)
+    missing_classes = [label for label in range(num_classes) if per_class_total[label] == 0]
+    if missing_classes:
+        raise ValueError(f"slice is missing classes {missing_classes}")
+    class_accuracies = [
+        per_class_correct[label] / per_class_total[label]
+        for label in range(num_classes)
+    ]
+    bottom_quartile_count = max(1, math.ceil(num_classes / 4))
+    bottom_quartile_accuracy = (
+        100.0 * sum(sorted(class_accuracies)[:bottom_quartile_count]) / bottom_quartile_count
+    )
+    return {
+        "top1_accuracy": 100.0 * correct / len(slice_by_relpath),
+        "bottom_quartile_class_accuracy": bottom_quartile_accuracy,
+        "confidence_ece": expected_calibration_error(confidence_rows),
+    }
 
 
 def pseudo_label_sources(run_dir: Path, metadata: dict, method: str) -> int:
@@ -133,6 +213,16 @@ def pseudo_label_sources(run_dir: Path, metadata: dict, method: str) -> int:
     )
 
 
+def trainable_params(run_dir: Path, metadata: dict, method: str) -> int:
+    method_meta = metadata.get("metrics", {}).get(method, {})
+    if "trainable_params" not in method_meta:
+        raise ValueError(f"{run_dir}: metadata.metrics.{method}.trainable_params is required")
+    count = int(method_meta["trainable_params"])
+    if count < 0:
+        raise ValueError(f"{run_dir}: metadata.metrics.{method}.trainable_params must be non-negative")
+    return count
+
+
 def evaluate_run(run_dir: Path) -> tuple[str, dict]:
     metadata = json.loads((run_dir / "metadata.json").read_text())
     experiment = metadata["experiment"]
@@ -142,9 +232,9 @@ def evaluate_run(run_dir: Path) -> tuple[str, dict]:
     for pred_path in sorted(run_dir.glob("*_predictions.json")):
         method = pred_path.name.removesuffix("_predictions.json")
         rows = json.loads(pred_path.read_text())
-        results[method] = {
-            "top1_accuracy": top1_accuracy(rows, eval_labels, full_labels),
+        results[method] = prediction_metrics(rows, eval_labels, full_labels, len(classes)) | {
             "pseudo_label_sources": pseudo_label_sources(run_dir, metadata, method),
+            "trainable_params": trainable_params(run_dir, metadata, method),
         }
     return experiment, results
 
