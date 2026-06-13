@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final verification complete: docs cleaned, stale rejected ablation removed, downloads and validators checked; active PET DTD N3/N6 gym is ready at core_claim_plus."
+notes: "Continuation audit complete: PET DTD N3/N6 artifacts validate, method is faithful single-backbone PET, generated job logs removed from git tracking; ready at core_claim_plus."

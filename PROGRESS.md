@@ -25,6 +25,7 @@
 - Job `736742b1-49b` completed the corrected PET target set on DTD N3 and DTD N6. Post-reproducer validation initially rejected the optional VFM-source ablation, so `scoring/scores.json`, `scoring/reference.json`, and the default scripts now include only the two validated PET experiments.
 - `eval/evaluate_predictions.py` now fills every declared active metric from run artifacts: top-1 accuracy, bottom-quartile class accuracy, confidence ECE, pseudo-label source count, and trainable parameter count. `python validate.py --compare` passes after regenerating `scores.json`, `scores_train.json`, and `scores_test.json`.
 - Final verification kept the milestone at `core_claim_plus`, cleaned method-agnostic docs, removed stale rejected-ablation code/downloads, verified all remaining download URLs, and reran the standalone, train, and test evaluators.
+- Continuation audit reconfirmed that the standard method path implements the paper's PET computation rather than a surrogate, reran the standalone evaluator and validator successfully, and removed generated `jobs/` artifacts from git tracking.
 
 ## Results
 
@@ -61,6 +62,7 @@ The optional VFM-source ensemble run produced: CLIP-B pseudo-label student 54.04
 - The VFM-source ensemble uses a public Hugging Face ViT-B-IN21K checkpoint as the non-CLIP foundation model source. It reproduced the qualitative ensemble-improves-over-individual-sources ordering, but post-reproducer validation rejected it because the ViT-only reproduced number was 51.01% versus the paper's 25.27%.
 - The corrected N3/N6 scores supersede the earlier pre-audit PET numbers because the adapter implementation and label visibility were fixed before job `736742b1-49b`.
 - `validate.py` is read-only in this workspace image. No validator patch is needed after removing the inconsistent VFM-source ablation from active scoring.
+- `scripts/run.sh` currently performs post-hoc train/test evaluation of existing PET artifacts. A fresh reproduction remains available through `scripts/reproduce.sh` or `scripts/method.sh`.
 
 ## Deviations from Paper
 

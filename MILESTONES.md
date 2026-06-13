@@ -39,5 +39,10 @@
 - Final verification kept the active milestone at `core_claim_plus` because the earlier secondary-claim entry depended on a VFM-source ablation that was later rejected against the paper-reported scale.
 - Cleaned method-agnostic documentation, removed stale rejected-ablation code and downloads from the packaged environment, verified download URLs, and reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare`.
 
+### [2026-06-13 22:23] - core_claim_plus
+- Continuation audit confirmed the active method is a faithful single-backbone PET implementation: supervised LoRA and adapter PEFT teachers, hard pseudo-label generation, mean-label ensembling, and one-round self-training from CLIP.
+- Reran `scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6` and `python validate.py --compare`; both passed with PET mean-label best on DTD N3 and DTD N6.
+- Removed generated `jobs/` artifacts from git tracking while leaving the ignored local files on disk.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

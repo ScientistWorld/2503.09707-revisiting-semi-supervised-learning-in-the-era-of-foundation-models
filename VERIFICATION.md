@@ -22,3 +22,6 @@ The workspace is ready for gym use at `core_claim_plus`. It supports improve mod
 - Ready for gym use: yes
 - Confidence: high
 - Key limitation: active reproduction covers DTD N3/N6 PET only; broader VFM-source and multi-dataset secondary claims remain unreproduced.
+
+## Continuation Audit
+On 2026-06-13 22:23, the method and artifact audits were repeated. `method/vpet_clip_peft.py` still implements the paper's PET steps directly, `scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6` regenerated matching scores, and `python validate.py --compare` passed. Generated `jobs/` files were removed from git tracking because they are ignored run artifacts.
