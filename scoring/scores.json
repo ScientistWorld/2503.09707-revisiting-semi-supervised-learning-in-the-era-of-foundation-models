@@ -4,19 +4,35 @@
       "results": {
         "labeled_only_adapter": {
           "pseudo_label_sources": 0,
-          "top1_accuracy": 57.340425531914896
+          "top1_accuracy": 54.202127659574465
         },
         "labeled_only_lora": {
           "pseudo_label_sources": 0,
-          "top1_accuracy": 55.638297872340424
+          "top1_accuracy": 55.42553191489362
         },
         "pet_mean_label": {
           "pseudo_label_sources": 2,
-          "top1_accuracy": 58.191489361702125
+          "top1_accuracy": 58.45744680851064
         },
         "st_lora": {
           "pseudo_label_sources": 1,
-          "top1_accuracy": 55.95744680851064
+          "top1_accuracy": 55.53191489361702
+        }
+      }
+    },
+    "dtd_n3_vfm_ensemble": {
+      "results": {
+        "vfm_clip_in21k_mean_label": {
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 56.91489361702128
+        },
+        "vfm_clip_labels": {
+          "pseudo_label_sources": 1,
+          "top1_accuracy": 54.04255319148936
+        },
+        "vfm_in21k_labels": {
+          "pseudo_label_sources": 1,
+          "top1_accuracy": 51.01063829787234
         }
       }
     },
@@ -24,19 +40,19 @@
       "results": {
         "labeled_only_adapter": {
           "pseudo_label_sources": 0,
-          "top1_accuracy": 62.12765957446808
+          "top1_accuracy": 62.5531914893617
         },
         "labeled_only_lora": {
           "pseudo_label_sources": 0,
-          "top1_accuracy": 59.62765957446808
+          "top1_accuracy": 60.319148936170215
         },
         "pet_mean_label": {
           "pseudo_label_sources": 2,
-          "top1_accuracy": 64.84042553191489
+          "top1_accuracy": 64.52127659574468
         },
         "st_lora": {
           "pseudo_label_sources": 1,
-          "top1_accuracy": 59.41489361702128
+          "top1_accuracy": 59.57446808510638
         }
       }
     }
