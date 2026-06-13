@@ -21,14 +21,29 @@ cd "$(dirname "$0")/.."
 
 mkdir -p data/downloads
 
+fetch_file() {
+  url="$1"
+  dest="$2"
+  if [ -s "$dest" ]; then
+    return
+  fi
+  tmp="${dest}.tmp"
+  rm -f "$tmp"
+  wget "$url" -O "$tmp"
+  test -s "$tmp"
+  mv "$tmp" "$dest"
+}
+
 if [ ! -d data/downloads/dtd ]; then
   tmp_tar=data/downloads/dtd-r1.0.1.tar.gz
-  wget -nc https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz -O "$tmp_tar"
+  fetch_file https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz "$tmp_tar"
   tar -xzf "$tmp_tar" -C data/downloads
+  test -d data/downloads/dtd/images
+  test -d data/downloads/dtd/labels
 fi
 
 model_dir=data/downloads/clip-vit-base-patch16
 mkdir -p "$model_dir"
-[ -s "$model_dir/config.json" ] || wget -nc https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/config.json -O "$model_dir/config.json"
-[ -s "$model_dir/preprocessor_config.json" ] || wget -nc https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/preprocessor_config.json -O "$model_dir/preprocessor_config.json"
-[ -s "$model_dir/pytorch_model.bin" ] || wget -nc https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/pytorch_model.bin -O "$model_dir/pytorch_model.bin"
+fetch_file https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/config.json "$model_dir/config.json"
+fetch_file https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/preprocessor_config.json "$model_dir/preprocessor_config.json"
+fetch_file https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/pytorch_model.bin "$model_dir/pytorch_model.bin"
