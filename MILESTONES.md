@@ -31,5 +31,9 @@
 - Rechecked the paper value and removed `dtd_n3_vfm_ensemble` from the active scored target set rather than changing the reference or keeping an inconsistent score.
 - The validated PET experiments on DTD N3 and DTD N6 remain active and support `core_claim_plus`.
 
+### [2026-06-13 22:15] - core_claim_plus
+- Regenerated `scores.json`, `scores_train.json`, and `scores_test.json` with all declared active metrics filled from artifacts, including bottom-quartile class accuracy, confidence ECE, pseudo-label sources, and trainable parameter count.
+- `python validate.py --compare` passes with the active DTD N3 and DTD N6 PET experiments.
+
 ## Stop Justification
-- Completed at milestone `secondary_claims`.
+- Completed at milestone `core_claim_plus`. The optional VFM-source ablation remains excluded because its single-source public ViT result did not match the paper-reported scale closely enough for a supported secondary-claim milestone.

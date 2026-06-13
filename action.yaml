@@ -1,5 +1,5 @@
 action: done
 gpus: 0
 test: false
-milestone: secondary_claims
-notes: "Packaging audit complete: download.sh already fetches DTD and required HF model files into data/downloads; URLs and path references validated."
+milestone: core_claim_plus
+notes: "Final package validated. PET mean-label reproduces the core claim on DTD N3 and N6, scores include declared constraint metrics, and python validate.py --compare passes."

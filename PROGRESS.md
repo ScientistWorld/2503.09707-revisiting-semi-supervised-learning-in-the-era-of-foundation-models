@@ -23,6 +23,7 @@
 - Continuation audit found and fixed integrity issues before the next submission: `method/vpet_features.py` was removed, public DTD split files now include labels only for the labeled subset, prediction files no longer need or save test labels, and `run.sh` rejects stale PET artifacts that lack the corrected transformer-PEFT metadata.
 - The adapter PEFT teacher has been changed from a generic post-block residual hook to an AdaptFormer-style feed-forward adapter branch inside each CLIP encoder layer.
 - Job `736742b1-49b` completed the corrected PET target set on DTD N3 and DTD N6. Post-reproducer validation initially rejected the optional VFM-source ablation, so `scoring/scores.json`, `scoring/reference.json`, and the default scripts now include only the two validated PET experiments.
+- `eval/evaluate_predictions.py` now fills every declared active metric from run artifacts: top-1 accuracy, bottom-quartile class accuracy, confidence ECE, pseudo-label source count, and trainable parameter count. `python validate.py --compare` passes after regenerating `scores.json`, `scores_train.json`, and `scores_test.json`.
 
 ## Results
 
@@ -37,6 +38,8 @@ The DTD N6 expansion produced: labeled-only LoRA 59.63%, labeled-only adapter 62
 The corrected audit rerun produced: DTD N3 labeled-only LoRA 55.43%, labeled-only adapter 54.20%, ST LoRA 55.53%, PET mean-label 58.46%. This restores the `core_claim` result after the adapter and label-integrity fixes.
 
 The corrected DTD N6 rerun produced: labeled-only LoRA 60.32%, labeled-only adapter 62.55%, ST LoRA 59.57%, PET mean-label 64.52%. This restores `core_claim_plus`: the PET ordering holds on a second shot-count setting.
+
+The active final scores also include constraint metrics. PET mean-label has the same trainable parameter count as LoRA-only self-training (171,567), uses two pseudo-label sources, improves the bottom-quartile class accuracy over ST on both active settings, and has lower confidence ECE than the labeled-only and ST alternatives.
 
 The optional VFM-source ensemble run produced: CLIP-B pseudo-label student 54.04%, ViT-B-IN21K pseudo-label student 51.01%, and CLIP-B + ViT-B-IN21K mean-label student 56.91%. This is not claimed as a scored secondary result because the paper reports 25.27% for the ViT-B-IN21K single-source condition in Appendix B.6 Table 11, and the reproduced value is too far from that scale for validator consistency.
 

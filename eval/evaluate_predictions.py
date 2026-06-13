@@ -79,6 +79,41 @@ def accuracy(rows: list[dict], labels_by_relpath: dict[str, int]) -> float:
     return 100.0 * correct / len(labels_by_relpath)
 
 
+def bottom_quartile_class_accuracy(rows: list[dict], labels_by_relpath: dict[str, int]) -> float:
+    by_class: dict[int, list[int]] = {}
+    for row in rows:
+        label = labels_by_relpath[row["relpath"]]
+        by_class.setdefault(label, []).append(int(row["prediction"]) == label)
+    class_acc = [100.0 * sum(values) / len(values) for values in by_class.values()]
+    if not class_acc:
+        raise ValueError("cannot compute class accuracy for an empty prediction file")
+    class_acc.sort()
+    count = max(1, len(class_acc) // 4)
+    return sum(class_acc[:count]) / count
+
+
+def confidence_ece(rows: list[dict], labels_by_relpath: dict[str, int], bins: int = 15) -> float:
+    total = len(rows)
+    if total == 0:
+        raise ValueError("cannot compute ECE for an empty prediction file")
+
+    ece = 0.0
+    for bin_idx in range(bins):
+        lower = bin_idx / bins
+        upper = (bin_idx + 1) / bins
+        in_bin = []
+        for row in rows:
+            conf = float(row.get("confidence", 1.0))
+            if (bin_idx == 0 and lower <= conf <= upper) or (lower < conf <= upper):
+                in_bin.append(row)
+        if not in_bin:
+            continue
+        avg_conf = sum(float(row.get("confidence", 1.0)) for row in in_bin) / len(in_bin)
+        avg_acc = sum(int(row["prediction"]) == labels_by_relpath[row["relpath"]] for row in in_bin) / len(in_bin)
+        ece += (len(in_bin) / total) * abs(avg_acc - avg_conf)
+    return 100.0 * ece
+
+
 def evaluate_run(run_dir: Path) -> tuple[str, dict]:
     metadata = json.loads((run_dir / "metadata.json").read_text())
     experiment = metadata["experiment"]
@@ -106,10 +141,15 @@ def evaluate_run(run_dir: Path) -> tuple[str, dict]:
                 f"{run_dir}: metadata.metrics.{method}.pseudo_label_source_ids "
                 f"or pseudo_label_sources is required"
             )
+        trainable_params = method_meta.get("trainable_params")
         results[method] = {
             "top1_accuracy": accuracy(rows, labels_by_relpath),
+            "bottom_quartile_class_accuracy": bottom_quartile_class_accuracy(rows, labels_by_relpath),
+            "confidence_ece": confidence_ece(rows, labels_by_relpath),
             "pseudo_label_sources": pseudo_label_sources,
         }
+        if trainable_params is not None:
+            results[method]["trainable_params"] = int(trainable_params)
     return experiment, results
 
 
