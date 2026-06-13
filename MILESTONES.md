@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -38,5 +38,10 @@
 - PET mean-label reached 58.19% on DTD N3, beating labeled-only LoRA (55.64%), labeled-only adapter (57.34%), and single-source ST (55.96%).
 - Added DTD N6 as the next evaluation setting to test whether the same claim holds with six labels per class.
 
+### [2026-06-13 20:28] - core_claim_plus
+- Reviewed successful job `63b4c843-aab`: DTD N6 CLIP PEFT PET completed on a normal node and validation passed.
+- PET mean-label reached 64.84% on DTD N6, beating labeled-only LoRA (59.63%), labeled-only adapter (62.13%), and single-source ST (59.41%).
+- Combined `scoring/scores.json` now covers both DTD N3 and N6 experiments.
+
 ## Stop Justification
-- Not stopped; the DTD N6 expansion test job hit the one-hour limit, so a normal-node retry is being submitted to pursue `core_claim_plus`.
+- Stopping at `core_claim_plus`: the core PET claim is reproduced on DTD N3 and confirmed on the additional DTD N6 setting. Full V-PET across multiple VFM backbones remains a larger extension.

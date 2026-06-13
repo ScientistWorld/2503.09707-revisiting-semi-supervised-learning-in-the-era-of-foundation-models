@@ -27,8 +27,6 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
-gpus: 1
-test: false
-milestone: core_claim
-notes: "Rerun DTD N6 CLIP PEFT PET on a normal node; the test-node attempt hit the one-hour limit during student training."
+action: done
+milestone: core_claim_plus
+notes: "Reproduced PET mean-label gains on DTD N3 and DTD N6 with CLIP PEFT; full multi-backbone V-PET remains future work."

@@ -12,6 +12,7 @@
 - A transformer-level CLIP PEFT implementation has been added for the next run: LoRA modules are injected into attention projections, adapter residual modules are attached to CLIP encoder blocks, and the same mean-label pseudo-labeling/self-training protocol is used.
 - Job `28faab2f-c24` completed the transformer-level PEFT path in about five minutes, establishing that the actual method code runs end-to-end on the compute node.
 - Job `ceda2671-06f` completed the paper-scale 50/30 CLIP PEFT PET run and reproduced the core DTD N3 claim: PET mean-label outperformed labeled-only PEFT and single-source self-training.
+- Job `63b4c843-aab` completed the DTD N6 expansion and reproduced the same PET ordering on a second shot-count setting.
 
 ## Results
 
@@ -21,10 +22,12 @@ The 15/10-epoch transformer PEFT run produced: labeled-only LoRA 47.34%, labeled
 
 The 50/30-epoch transformer PEFT run produced: labeled-only LoRA 55.64%, labeled-only adapter 57.34%, ST 55.96%, PET mean-label 58.19%. This supports `core_claim`: the paper's mean-label pseudo-label ensemble improves over both labeled-only PEFT teachers and single-source self-training on DTD N3. The reproduced absolute accuracy is lower than the paper's 63.35% PET number but has the same method ordering needed for the central claim.
 
+The DTD N6 expansion produced: labeled-only LoRA 59.63%, labeled-only adapter 62.13%, ST 59.41%, PET mean-label 64.84%. This supports `core_claim_plus`: the same method ordering holds for the second DTD shot-count setting, with PET improving over the best labeled-only reproduced baseline by 2.71 points and over ST by 5.43 points.
+
 ## Remaining
 
-- Run DTD N6 with the same transformer-level PEFT implementation to test whether the core claim persists at the second DTD shot count reported in Table 3.
-- Extend to V-PET with an additional VFM backbone if budget allows.
+- Extend to full V-PET with an additional VFM backbone such as DINOv2.
+- Reproduce broader Table 3 coverage across additional datasets and PEFT/VFM combinations.
 
 ## Issues
 
@@ -34,8 +37,9 @@ The 50/30-epoch transformer PEFT run produced: labeled-only LoRA 55.64%, labeled
 - Job `28faab2f-c24` revealed a student-training mismatch: the paper uses `32 + 32` labeled plus unlabeled batches, while the first PEFT run trained students only on pseudo-labeled unlabeled images. `method/vpet_clip_peft.py` now trains ST/PET students with supervised labeled loss plus pseudo-label loss.
 - Job `ceda2671-06f` validated that the corrected student protocol is necessary: the longer, paper-scale run made PET the best reproduced method on DTD N3.
 - Job `dd51ec97-fb1` was killed by the one-hour test-node limit during DTD N6 ST student training. Teacher prediction artifacts were written, but no final ST/PET N6 scores were produced; the next submission uses a normal node.
+- Job `63b4c843-aab` completed the same N6 run on a normal node without further code changes.
 
 ## Deviations from Paper
 
-- The submitted DTD N6 expansion uses the paper's 50 supervised teacher epochs and 30 self-training epochs for PEFT.
-- The implemented experiment is PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant. Full V-PET across CLIP and DINOv2 remains to be added after the PEFT pipeline validates.
+- The implemented experiments are PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant.
+- Full V-PET across CLIP and DINOv2 is not implemented in this reproduction.
