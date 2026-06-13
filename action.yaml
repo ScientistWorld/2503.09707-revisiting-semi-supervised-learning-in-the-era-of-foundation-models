@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "Retry DTD N3 CLIP PET smoke after upgrading setup to Torch 2.6 for safe checkpoint loading; run one epoch end-to-end and evaluate."
+notes: "Run transformer-level CLIP PEFT PET on DTD N3: LoRA and adapter teachers, mean-label pseudo-labels, LoRA ST/PET students, then evaluate."

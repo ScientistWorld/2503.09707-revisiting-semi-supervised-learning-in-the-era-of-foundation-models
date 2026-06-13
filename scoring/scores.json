@@ -4,19 +4,19 @@
       "results": {
         "labeled_only_adapter": {
           "pseudo_label_sources": 0,
-          "top1_accuracy": 3.1914893617021276
+          "top1_accuracy": 49.680851063829785
         },
         "labeled_only_lora": {
           "pseudo_label_sources": 0,
-          "top1_accuracy": 6.0638297872340425
+          "top1_accuracy": 47.340425531914896
         },
         "pet_mean_label": {
           "pseudo_label_sources": 2,
-          "top1_accuracy": 5.212765957446808
+          "top1_accuracy": 44.52127659574468
         },
         "st_lora": {
           "pseudo_label_sources": 1,
-          "top1_accuracy": 6.4361702127659575
+          "top1_accuracy": 42.87234042553192
         }
       }
     }
