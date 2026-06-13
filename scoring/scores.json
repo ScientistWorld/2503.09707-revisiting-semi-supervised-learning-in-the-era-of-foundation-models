@@ -1,0 +1,24 @@
+{
+  "experiments": {
+    "dtd_n3_clip_pet": {
+      "results": {
+        "labeled_only_adapter": {
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 3.1914893617021276
+        },
+        "labeled_only_lora": {
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 6.0638297872340425
+        },
+        "pet_mean_label": {
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 5.212765957446808
+        },
+        "st_lora": {
+          "pseudo_label_sources": 1,
+          "top1_accuracy": 6.4361702127659575
+        }
+      }
+    }
+  }
+}

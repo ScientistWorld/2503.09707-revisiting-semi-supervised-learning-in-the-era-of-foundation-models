@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "GPU smoke job for DTD N3 CLIP PET: extract frozen VFM features, train PEFT teachers, ensemble one-hot pseudo-labels, self-train student, and evaluate."
+notes: "Retry DTD N3 CLIP PET smoke after upgrading setup to Torch 2.6 for safe checkpoint loading; run one epoch end-to-end and evaluate."
