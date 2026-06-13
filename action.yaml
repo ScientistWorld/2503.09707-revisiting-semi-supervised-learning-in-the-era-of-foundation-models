@@ -29,6 +29,6 @@
 
 action: submit
 gpus: 1
-test: true
+test: false
 milestone: core_claim
-notes: "Run DTD N6 CLIP PEFT PET with the 50/30 schedule, then evaluate combined N3+N6 scores to pursue core_claim_plus."
+notes: "Rerun DTD N6 CLIP PEFT PET on a normal node; the test-node attempt hit the one-hour limit during student training."

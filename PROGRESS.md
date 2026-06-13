@@ -33,6 +33,7 @@ The 50/30-epoch transformer PEFT run produced: labeled-only LoRA 55.64%, labeled
 - Job `0db48536-89f` completed, but the feature-head shortcut was too weak for the DTD 3-shot benchmark. The main script now defaults to transformer PEFT rather than cached features.
 - Job `28faab2f-c24` revealed a student-training mismatch: the paper uses `32 + 32` labeled plus unlabeled batches, while the first PEFT run trained students only on pseudo-labeled unlabeled images. `method/vpet_clip_peft.py` now trains ST/PET students with supervised labeled loss plus pseudo-label loss.
 - Job `ceda2671-06f` validated that the corrected student protocol is necessary: the longer, paper-scale run made PET the best reproduced method on DTD N3.
+- Job `dd51ec97-fb1` was killed by the one-hour test-node limit during DTD N6 ST student training. Teacher prediction artifacts were written, but no final ST/PET N6 scores were produced; the next submission uses a normal node.
 
 ## Deviations from Paper
 

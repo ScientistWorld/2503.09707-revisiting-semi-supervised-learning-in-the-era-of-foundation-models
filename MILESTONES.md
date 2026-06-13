@@ -39,4 +39,4 @@
 - Added DTD N6 as the next evaluation setting to test whether the same claim holds with six labels per class.
 
 ## Stop Justification
-- Not stopped; a DTD N6 expansion job is being submitted to pursue `core_claim_plus`.
+- Not stopped; the DTD N6 expansion test job hit the one-hour limit, so a normal-node retry is being submitted to pursue `core_claim_plus`.
