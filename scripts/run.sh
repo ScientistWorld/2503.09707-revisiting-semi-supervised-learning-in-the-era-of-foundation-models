@@ -25,5 +25,10 @@ print("torch", torch.__version__, "cuda", torch.cuda.is_available())
 print("transformers", transformers.__version__)
 PY
 
-VPET_EPOCHS="${VPET_EPOCHS:-1}" VPET_ENCODE_BATCH_SIZE="${VPET_ENCODE_BATCH_SIZE:-32}" bash scripts/method.sh 3
+VPET_BACKEND="${VPET_BACKEND:-peft}" \
+VPET_TEACHER_EPOCHS="${VPET_TEACHER_EPOCHS:-15}" \
+VPET_STUDENT_EPOCHS="${VPET_STUDENT_EPOCHS:-10}" \
+VPET_BATCH_SIZE="${VPET_BATCH_SIZE:-32}" \
+VPET_EVAL_BATCH_SIZE="${VPET_EVAL_BATCH_SIZE:-64}" \
+bash scripts/method.sh 3
 python validate.py --compare
