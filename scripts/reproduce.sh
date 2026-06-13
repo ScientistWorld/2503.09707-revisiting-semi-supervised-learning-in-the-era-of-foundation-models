@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 export VPET_BACKEND="${VPET_BACKEND:-peft}"
 export VPET_TEACHER_EPOCHS="${VPET_TEACHER_EPOCHS:-50}"

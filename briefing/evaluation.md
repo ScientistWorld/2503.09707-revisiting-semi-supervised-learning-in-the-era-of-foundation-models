@@ -10,4 +10,4 @@ The reproduction targets DTD 3-shot and 6-shot settings with a CLIP ViT-B backbo
 
 ## Evaluation Protocol
 
-Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
+Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, matches predictions to eval-owned test labels from `data/dtd_n*_seed0.json` by `relpath`, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.

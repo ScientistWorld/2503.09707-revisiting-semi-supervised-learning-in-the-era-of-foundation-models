@@ -2,6 +2,10 @@
 
 ## What Works
 
+- Continuation audit completed. The main method path is a real implementation of the paper's PET computation on CLIP/DTD, not a surrogate: supervised PEFT teachers, hard one-hot pseudo-labels on unlabeled images, mean-label ensembling, and one-round PEFT self-training.
+- `eval/evaluate_predictions.py` now ignores labels embedded in prediction files and computes accuracy from the fixed DTD split JSON by `relpath`. It also requires `pseudo_label_sources` in metadata instead of silently defaulting to zero.
+- `scripts/baseline.sh` now scores the random baseline artifact into a local score file, and the random baseline no longer depends on NumPy.
+- Core scripts resolve the repository root from their own path and were verified from `/tmp`.
 - Paper analysis completed for the core V-PET/PET algorithm.
 - DTD N3 split generation matches the paper-scale counts: 141 labeled, 2,867 unlabeled, 752 validation, and 1,880 test examples.
 - `scoring/reference.json` contains paper Table 3 DTD N3 CLIP PET reference values.
@@ -43,3 +47,4 @@ The DTD N6 expansion produced: labeled-only LoRA 59.63%, labeled-only adapter 62
 
 - The implemented experiments are PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant.
 - Full V-PET across CLIP and DINOv2 is not implemented in this reproduction.
+- The adapter implementation is adapter-style PEFT, not a full AdaptFormer reproduction.

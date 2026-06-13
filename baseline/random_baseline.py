@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 from pathlib import Path
-
-import numpy as np
 
 
 def main() -> None:
@@ -16,20 +15,20 @@ def main() -> None:
     args = parser.parse_args()
 
     splits = json.loads(args.splits.read_text())
-    rng = np.random.default_rng(args.seed)
+    rng = random.Random(args.seed)
     num_classes = len(splits["classes"])
     args.output_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     for item in splits["test"]:
-        pred = int(rng.integers(0, num_classes))
-        logits = np.zeros(num_classes, dtype=float)
+        pred = rng.randrange(num_classes)
+        logits = [0.0] * num_classes
         logits[pred] = 1.0
         rows.append({
             "relpath": item["relpath"],
             "label": int(item["label"]),
             "prediction": pred,
             "confidence": 1.0 / num_classes,
-            "logits": logits.tolist(),
+            "logits": logits,
         })
     (args.output_dir / "random_predictions.json").write_text(json.dumps(rows))
     metadata = {

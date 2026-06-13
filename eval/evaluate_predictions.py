@@ -2,27 +2,84 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 
-def accuracy(rows: list[dict]) -> float:
+def load_test_labels(split_path: Path) -> dict[str, int]:
+    split = json.loads(split_path.read_text())
+    return {item["relpath"]: int(item["label"]) for item in split["test"]}
+
+
+def infer_split_path(run_dir: Path, metadata: dict) -> Path:
+    shots = metadata.get("shots")
+    experiment = metadata.get("experiment", "")
+    if shots is None:
+        match = re.search(r"dtd_n(\d+)_", experiment)
+        if match:
+            shots = int(match.group(1))
+    if shots is None:
+        match = re.search(r"dtd_n(\d+)", run_dir.name)
+        if match:
+            shots = int(match.group(1))
+    if shots is None:
+        raise ValueError(f"{run_dir}: cannot infer DTD shot count from metadata or run directory")
+
+    expected_experiment = f"dtd_n{shots}_clip_pet"
+    if experiment != expected_experiment:
+        raise ValueError(
+            f"{run_dir}: metadata experiment '{experiment}' does not match "
+            f"expected '{expected_experiment}' for shots={shots}"
+        )
+
+    split_path = Path(f"data/dtd_n{shots}_seed0.json")
+    if not split_path.exists():
+        raise FileNotFoundError(
+            f"{split_path} not found; run data/dtd_ssl.py or scripts/method.sh first"
+        )
+    return split_path
+
+
+def accuracy(rows: list[dict], labels_by_relpath: dict[str, int]) -> float:
     if not rows:
         raise ValueError("prediction file is empty")
-    correct = sum(int(row["prediction"]) == int(row["label"]) for row in rows)
-    return 100.0 * correct / len(rows)
+    seen = set()
+    correct = 0
+    for row in rows:
+        relpath = row.get("relpath")
+        if relpath not in labels_by_relpath:
+            raise ValueError(f"prediction row has unknown relpath: {relpath}")
+        if relpath in seen:
+            raise ValueError(f"prediction file has duplicate relpath: {relpath}")
+        seen.add(relpath)
+        correct += int(row["prediction"]) == labels_by_relpath[relpath]
+
+    expected = set(labels_by_relpath)
+    if seen != expected:
+        missing = sorted(expected - seen)[:5]
+        extra = sorted(seen - expected)[:5]
+        raise ValueError(
+            f"prediction file does not exactly cover the test split: "
+            f"{len(expected - seen)} missing, {len(seen - expected)} extra; "
+            f"missing examples {missing}, extra examples {extra}"
+        )
+    return 100.0 * correct / len(labels_by_relpath)
 
 
 def evaluate_run(run_dir: Path) -> tuple[str, dict]:
     metadata = json.loads((run_dir / "metadata.json").read_text())
     experiment = metadata["experiment"]
+    labels_by_relpath = load_test_labels(infer_split_path(run_dir, metadata))
     results = {}
     for pred_path in sorted(run_dir.glob("*_predictions.json")):
         method = pred_path.name.removesuffix("_predictions.json")
         rows = json.loads(pred_path.read_text())
         method_meta = metadata.get("metrics", {}).get(method, {})
+        if "pseudo_label_sources" not in method_meta:
+            raise ValueError(f"{run_dir}: metadata.metrics.{method}.pseudo_label_sources is required")
         results[method] = {
-            "top1_accuracy": accuracy(rows),
-            "pseudo_label_sources": method_meta.get("pseudo_label_sources", 0),
+            "top1_accuracy": accuracy(rows, labels_by_relpath),
+            "pseudo_label_sources": method_meta["pseudo_label_sources"],
         }
     return experiment, results
 

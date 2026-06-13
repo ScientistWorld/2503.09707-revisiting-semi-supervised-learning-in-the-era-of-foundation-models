@@ -8,7 +8,7 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 shots="${1:-3}"
 epochs="${VPET_EPOCHS:-80}"

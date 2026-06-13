@@ -5,4 +5,4 @@ action: done
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "PET reproduction completed on DTD 3-shot and 6-shot. The actual Algorithm 1 PET steps run end-to-end, scores support the core claim on two settings, and validation passes."
+notes: "Continuation audit fixed evaluator honesty and baseline/script portability issues. PET reproduction remains valid at core_claim_plus on DTD 3-shot and 6-shot; full multi-backbone V-PET is not implemented."
