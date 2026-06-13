@@ -20,5 +20,9 @@
 - Implemented the initial DTD 3-shot CLIP ViT-B/16 PET reproduction pipeline and evaluator.
 - Downloaded DTD and CLIP ViT-B/16 resources for the first compute job.
 
+### [2026-06-13 19:08] - none
+- Reviewed failed job `983b9edf-938`: container setup completed, but Transformers rejected loading the CLIP `.bin` checkpoint with Torch 2.5 due to the CVE-2025-32434 safety gate.
+- Updated the reproducible setup to install Torch 2.6.0 / torchvision 0.21.0 from the CUDA 12.4 wheel index and reduced the next smoke job to one epoch with a smaller feature-encoding batch size.
+
 ## Stop Justification
-- Not stopped; first method smoke job is being submitted.
+- Not stopped; a fixed method smoke job is being submitted.

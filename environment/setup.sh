@@ -16,8 +16,8 @@
 
 set -e
 
-uv pip install --system --index-url https://download.pytorch.org/whl/cu121 \
-    torch torchvision
+uv pip install --system --index-url https://download.pytorch.org/whl/cu124 \
+    torch==2.6.0 torchvision==0.21.0
 
 uv pip install --system \
     transformers==4.52.4 \

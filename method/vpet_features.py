@@ -121,7 +121,10 @@ def encode_split(
 def cache_or_encode(args: argparse.Namespace, splits: dict, device: torch.device) -> dict[str, FeatureBundle]:
     cache = args.output_dir / f"features_{args.model_name.replace('/', '_')}.pt"
     if cache.exists() and not args.force_features:
-        raw = torch.load(cache, map_location="cpu")
+        # This cache is produced locally by this script and contains path strings
+        # in addition to tensors, so PyTorch 2.6's weights-only loader is not
+        # appropriate here.
+        raw = torch.load(cache, map_location="cpu", weights_only=False)
         return {k: FeatureBundle(v["features"], v["labels"], v["relpaths"]) for k, v in raw.items()}
 
     processor = CLIPImageProcessor.from_pretrained(args.model_path, local_files_only=True)

@@ -18,5 +18,12 @@ if [ ! -d data/downloads/dtd ] || [ ! -s data/downloads/clip-vit-base-patch16/py
   exit 2
 fi
 
-VPET_EPOCHS="${VPET_EPOCHS:-8}" bash scripts/method.sh 3
+python - <<'PY'
+import torch, transformers
+print("python import check ok")
+print("torch", torch.__version__, "cuda", torch.cuda.is_available())
+print("transformers", transformers.__version__)
+PY
+
+VPET_EPOCHS="${VPET_EPOCHS:-1}" VPET_ENCODE_BATCH_SIZE="${VPET_ENCODE_BATCH_SIZE:-32}" bash scripts/method.sh 3
 python validate.py --compare
