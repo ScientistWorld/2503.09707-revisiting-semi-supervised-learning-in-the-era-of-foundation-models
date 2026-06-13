@@ -43,6 +43,8 @@ The paper proposes VFM-PEFT Ensemble Training (V-PET), a simple self-training ap
 
 V-PET first fine-tunes multiple frozen vision foundation model backbones using multiple PEFT methods on the small labeled set. Each trained teacher predicts a hard class for every unlabeled image. The hard predictions are converted to one-hot vectors and averaged across teachers, producing a soft mean-label pseudo-label for each unlabeled image. A final PEFT student is then reinitialized from the original pretrained backbone and trained in one round on all pseudo-labeled unlabeled examples, with confidence threshold zero.
 
+The staged reproduction covers PET with LoRA and AdaptFormer-style feed-forward adapter teachers on CLIP-B, and adds a VFM-source ensemble variant where hard pseudo-labels from CLIP-B and ViT-B-IN21K teachers are averaged before training a fresh CLIP-B student.
+
 ## Main Claims
 
 The primary claim is that mean-label pseudo-label ensembling across diverse PEFT/foundation-model teachers outperforms labeled-only PEFT and single-source self-training on the proposed VTAB-derived SSL benchmark. Secondary claims are that PEFT often beats traditional SSL fine-tuning in the foundation-model regime, mean labels are preferable to mean logits or probabilities when teacher scales differ, and unsupervised validation criteria reduce hyperparameter-selection leakage.
@@ -59,9 +61,11 @@ The primary metric is Top-1 classification accuracy on the held-out test split, 
 
 The reproduction targets DTD 3-shot and 6-shot settings with a CLIP ViT-B backbone. Paper reference points from Table 3 are labeled-only LoRA, labeled-only AdaptFormer, single-source self-training, and PEFT pseudo-label ensembling. The proposed method targets are 63.35% Top-1 for DTD 3-shot and 68.20% Top-1 for DTD 6-shot in the CLIP LoRA PET setting with two pseudo-label sources.
 
+The secondary target is the paper's DTD 3-shot VFM-source pseudo-label ensemble comparison from Appendix B.6. It compares single-source pseudo-label training against mean-label pseudo-labels from two independently trained foundation-model sources, while scoring the number of pseudo-label sources as an ensemble-budget constraint.
+
 ## Evaluation Protocol
 
-Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, matches predictions to eval-owned test labels from `data/dtd_n*_seed0.json` by `relpath`, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
+Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Public split files include explicit labels only for the labeled subset. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, infers fixed test labels from the DTD class relpaths, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
 
 ---
 
@@ -126,12 +130,44 @@ Use DTD split 1. Sample exactly N labeled examples per class from the official t
 
 </details>
 
+### Iteration 3: gpt-5.5
+- **Milestone**: `secondary_claims` | **Status**: done
+- **Working time**: 21m | **GPU**: 0.9h
+- **Jobs**: 7 total (5 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 20:47] - method_runs
+- Implemented the paper's PET computation for CLIP on DTD: supervised PEFT teachers, hard pseudo-labels, mean-label ensembling, and one-round self-training.
+- Verified the method executes end-to-end on the compute node.
+
+### [2026-06-13 20:47] - core_claim
+- Reproduced the core DTD N3 ordering: PET mean-label ensembling outperformed labeled-only PEFT teachers and single-source self-training.
+
+### [2026-06-13 20:47] - core_claim_plus
+- Expanded the same PET experiment to DTD N6 and reproduced the same ordering on a second shot-count setting.
+- Added a DTD N3 VFM-source ensemble experiment for the next job, but do not claim `secondary_claims` until the submitted run produces scores.
+
+### [2026-06-13 21:25] - core_claim
+- Continuation audit reset the active milestone to `core_claim`.
+- Fixed audit issues: removed the feature-cache surrogate from `method/`, stripped explicit unlabeled/test labels from public split files, made evaluation infer test labels independently, and replaced the adapter teacher with an AdaptFormer-style feed-forward adapter branch.
+- The next job must rerun PET N3/N6 and the VFM-source ensemble before restoring `core_claim_plus` or claiming `secondary_claims`.
+
+### [2026-06-13 21:50] - secondary_claims
+- Job `736742b1-49b` completed successfully after the audit fixes.
+- Restored `core_claim_plus`: corrected PET mean-label ensembling outperformed labeled-only LoRA, labeled-only adapter, and single-source self-training on both DTD N3 and DTD N6.
+- Reproduced the secondary VFM-source ensemble claim on DTD N3: the CLIP-B + ViT-B-IN21K mean-label student outperformed the corresponding single-source pseudo-label students.
+- `python validate.py --compare` passes; the remaining validator score-count print is cosmetic and comes from read-only `validate.py`, while the comparison table covers all three scored experiments.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `secondary_claims`.

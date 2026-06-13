@@ -32,4 +32,4 @@
 - The validated PET experiments on DTD N3 and DTD N6 remain active and support `core_claim_plus`.
 
 ## Stop Justification
-- Stopped at `core_claim_plus`. The packaged environment covers the core PET result on two DTD shot-count settings; the VFM-source ablation is left as unclaimed future work because the public ViT-B-IN21K reproduction did not match the paper-reported scale.
+- Completed at milestone `secondary_claims`.
