@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Class-stratified SHA256 half split; 40 train metric values and 40 test metric values populated across 2 experiments x 4 methods x 5 metrics. Proposed top1 train/test: n3 58.40/58.51, n6 64.57/64.47; no nulls, no byte-identical benefit metrics, constraints included for pseudo-label source count and trainable parameters."
+notes: "Packaging audit complete: download.sh already fetches DTD and required HF model files into data/downloads; URLs and path references validated."
