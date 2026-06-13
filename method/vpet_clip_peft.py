@@ -14,6 +14,7 @@ import json
 import math
 import random
 from dataclasses import dataclass
+from itertools import cycle
 from pathlib import Path
 from typing import Callable
 
@@ -198,6 +199,7 @@ def train_hard(
 
 def train_soft(
     model: ClipPeftClassifier,
+    labeled_items: list[dict],
     items: list[dict],
     targets: torch.Tensor,
     processor: CLIPImageProcessor,
@@ -208,17 +210,25 @@ def train_soft(
     device: torch.device,
     desc: str,
 ) -> None:
-    dataset = SoftImageDataset(items, targets, processor)
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=device.type == "cuda")
+    hard_dataset = HardImageDataset(labeled_items, processor)
+    soft_dataset = SoftImageDataset(items, targets, processor)
+    hard_loader = DataLoader(hard_dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=device.type == "cuda")
+    soft_loader = DataLoader(soft_dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=device.type == "cuda")
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=weight_decay)
-    sched = cosine_with_warmup(opt, max(1, epochs * len(loader)))
+    sched = cosine_with_warmup(opt, max(1, epochs * len(soft_loader)))
     model.train()
     for epoch in range(epochs):
-        for batch in tqdm(loader, desc=f"{desc} epoch {epoch + 1}/{epochs}"):
-            pixels = batch["pixel_values"].to(device)
-            targets_b = batch["target"].to(device)
-            logp = F.log_softmax(model(pixels), dim=-1)
-            loss = -(targets_b * logp).sum(dim=-1).mean()
+        hard_iter = cycle(hard_loader)
+        for soft_batch in tqdm(soft_loader, desc=f"{desc} epoch {epoch + 1}/{epochs}"):
+            hard_batch = next(hard_iter)
+            hard_pixels = hard_batch["pixel_values"].to(device)
+            hard_labels = hard_batch["label"].to(device)
+            soft_pixels = soft_batch["pixel_values"].to(device)
+            targets_b = soft_batch["target"].to(device)
+            hard_loss = F.cross_entropy(model(hard_pixels), hard_labels)
+            soft_logp = F.log_softmax(model(soft_pixels), dim=-1)
+            soft_loss = -(targets_b * soft_logp).sum(dim=-1).mean()
+            loss = hard_loss + soft_loss
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
@@ -306,7 +316,7 @@ def run(args: argparse.Namespace) -> None:
     st_targets = F.one_hot(teacher_logits_u[0].argmax(dim=-1), num_classes=num_classes).float()
     set_seed(args.seed + 101)
     st_student = make_model(args, num_classes, "lora", device)
-    train_soft(st_student, splits["unlabeled"], st_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student st")
+    train_soft(st_student, splits["labeled"], splits["unlabeled"], st_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student st")
     st_pred = predict(st_student, splits["test"], processor, args.eval_batch_size, device, "test st")
     metrics["st_lora"] = {
         "top1_accuracy": accuracy(st_pred.logits, st_pred.labels),
@@ -322,7 +332,7 @@ def run(args: argparse.Namespace) -> None:
     ).mean(dim=0)
     set_seed(args.seed + 202)
     pet_student = make_model(args, num_classes, "lora", device)
-    train_soft(pet_student, splits["unlabeled"], pet_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student pet")
+    train_soft(pet_student, splits["labeled"], splits["unlabeled"], pet_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student pet")
     pet_pred = predict(pet_student, splits["test"], processor, args.eval_batch_size, device, "test pet")
     metrics["pet_mean_label"] = {
         "top1_accuracy": accuracy(pet_pred.logits, pet_pred.labels),
@@ -338,6 +348,7 @@ def run(args: argparse.Namespace) -> None:
         "seed": args.seed,
         "model": "openai/clip-vit-base-patch16",
         "peft_scope": "clip_vision_transformer",
+        "student_training": "labeled_plus_pseudo_unlabeled",
         "classes": splits["classes"],
         "split_sizes": {k: len(splits[k]) for k in ["labeled", "unlabeled", "val", "test"]},
         "metrics": metrics,

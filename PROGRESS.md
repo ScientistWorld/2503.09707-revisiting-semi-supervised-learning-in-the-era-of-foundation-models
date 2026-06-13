@@ -10,14 +10,17 @@
 - The first GPU job reached method startup, confirming the container setup succeeded and the downloaded data/model paths were visible on the compute node.
 - Job `0db48536-89f` completed the lightweight feature-head diagnostic path and produced `scoring/scores.json`, but its one-epoch accuracies are near random and do not support the paper's claim.
 - A transformer-level CLIP PEFT implementation has been added for the next run: LoRA modules are injected into attention projections, adapter residual modules are attached to CLIP encoder blocks, and the same mean-label pseudo-labeling/self-training protocol is used.
+- Job `28faab2f-c24` completed the transformer-level PEFT path in about five minutes, establishing that the actual method code runs end-to-end on the compute node.
 
 ## Results
 
 The feature-head diagnostic run produced low one-epoch scores: LoRA labeled-only 6.06%, adapter labeled-only 3.19%, ST 6.44%, and PET mean-label 5.21%. These are retained only as evidence that the evaluator path works; they are not a successful reproduction. The next run uses actual transformer PEFT and should replace `scoring/scores.json`.
 
+The 15/10-epoch transformer PEFT run produced: labeled-only LoRA 47.34%, labeled-only adapter 49.68%, ST 42.87%, PET mean-label 44.52%. This qualifies as `method_runs` because the paper's PEFT/pseudo-label/self-training computation executed, and PET improved over ST, but it is not `core_claim` because PET still trails labeled-only PEFT.
+
 ## Remaining
 
-- Run the transformer-level PEFT implementation on a compute node to verify CLIP LoRA/adapter teacher training, mean-label pseudo-label generation, self-training, and evaluation.
+- Run the transformer-level PEFT implementation with the paper-scale 50/30 PEFT schedule and labeled-plus-pseudo student batches.
 - If the smoke job succeeds, increase epochs toward the paper's 30/50-epoch regime and assess whether PET improves over ST/labeled-only.
 - Extend to V-PET with an additional VFM backbone if budget allows.
 
@@ -26,8 +29,9 @@ The feature-head diagnostic run produced low one-epoch scores: LoRA labeled-only
 - Local login node does not have PyTorch/Transformers installed, so model loading and GPU execution must be validated through submitted jobs.
 - Job `983b9edf-938` failed during `CLIPVisionModelWithProjection.from_pretrained()` because Torch 2.5 cannot load `.bin` checkpoints under the installed Transformers safety policy. `environment/setup.sh` now pins Torch 2.6.0 and torchvision 0.21.0 from the CUDA 12.4 wheel index.
 - Job `0db48536-89f` completed, but the feature-head shortcut was too weak for the DTD 3-shot benchmark. The main script now defaults to transformer PEFT rather than cached features.
+- Job `28faab2f-c24` revealed a student-training mismatch: the paper uses `32 + 32` labeled plus unlabeled batches, while the first PEFT run trained students only on pseudo-labeled unlabeled images. `method/vpet_clip_peft.py` now trains ST/PET students with supervised labeled loss plus pseudo-label loss.
 
 ## Deviations from Paper
 
-- The next submitted job uses 15 supervised teacher epochs and 10 self-training epochs rather than the paper's 50/30 PEFT schedule. This is a scale-down for validation; the model-level PEFT and self-training procedure are preserved.
+- The next submitted job uses the paper's 50 supervised teacher epochs and 30 self-training epochs for PEFT.
 - The implemented experiment is PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant. Full V-PET across CLIP and DINOv2 remains to be added after the PEFT pipeline validates.

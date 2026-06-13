@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: none
-notes: "Run transformer-level CLIP PEFT PET on DTD N3: LoRA and adapter teachers, mean-label pseudo-labels, LoRA ST/PET students, then evaluate."
+milestone: method_runs
+notes: "Run paper-scale 50/30 CLIP PEFT PET on DTD N3 with labeled-plus-pseudo student batches to pursue core_claim."
