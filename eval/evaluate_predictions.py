@@ -25,11 +25,14 @@ def infer_split_path(run_dir: Path, metadata: dict) -> Path:
     if shots is None:
         raise ValueError(f"{run_dir}: cannot infer DTD shot count from metadata or run directory")
 
-    expected_experiment = f"dtd_n{shots}_clip_pet"
-    if experiment != expected_experiment:
+    allowed_experiments = {
+        f"dtd_n{shots}_clip_pet",
+        f"dtd_n{shots}_vfm_ensemble",
+    }
+    if experiment not in allowed_experiments:
         raise ValueError(
             f"{run_dir}: metadata experiment '{experiment}' does not match "
-            f"expected '{expected_experiment}' for shots={shots}"
+            f"one of {sorted(allowed_experiments)} for shots={shots}"
         )
 
     split_path = Path(f"data/dtd_n{shots}_seed0.json")

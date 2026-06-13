@@ -2,7 +2,7 @@
   "experiments": {
     "dtd_n3_clip_pet": {
       "description": "DTD 3-shot semi-supervised image classification with a CLIP ViT-B backbone, comparing labeled-only PEFT, single-source self-training, and PEFT mean-label pseudo-label ensembling.",
-      "weight": 0.5,
+      "weight": 0.4,
       "primary_metric": "top1_accuracy",
       "metrics": {
         "top1_accuracy": {
@@ -39,7 +39,7 @@
     },
     "dtd_n6_clip_pet": {
       "description": "DTD 6-shot semi-supervised image classification with a CLIP ViT-B backbone, comparing labeled-only PEFT, single-source self-training, and PEFT mean-label pseudo-label ensembling.",
-      "weight": 0.5,
+      "weight": 0.4,
       "primary_metric": "top1_accuracy",
       "metrics": {
         "top1_accuracy": {
@@ -54,7 +54,7 @@
       "results": {
         "labeled_only_lora": {
           "type": "baseline",
-          "top1_accuracy": 64.10,
+          "top1_accuracy": 64.1,
           "pseudo_label_sources": 0
         },
         "labeled_only_adapter": {
@@ -64,12 +64,44 @@
         },
         "st_lora": {
           "type": "baseline",
-          "top1_accuracy": 63.80,
+          "top1_accuracy": 63.8,
           "pseudo_label_sources": 1
         },
         "pet_mean_label": {
           "type": "proposed",
-          "top1_accuracy": 68.20,
+          "top1_accuracy": 68.2,
+          "pseudo_label_sources": 2
+        }
+      }
+    },
+    "dtd_n3_vfm_ensemble": {
+      "description": "DTD 3-shot VFM-source pseudo-label ensemble ablation from Appendix B.6: CLIP-B pseudo-labels, ViT-B-IN21k pseudo-labels, and their mean-label ensemble used to self-train a CLIP-B student.",
+      "weight": 0.2,
+      "primary_metric": "top1_accuracy",
+      "metrics": {
+        "top1_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "pseudo_label_sources": {
+          "higher_is_better": false,
+          "coefficient": -0.1
+        }
+      },
+      "results": {
+        "vfm_clip_labels": {
+          "type": "baseline",
+          "top1_accuracy": 56.17,
+          "pseudo_label_sources": 1
+        },
+        "vfm_in21k_labels": {
+          "type": "baseline",
+          "top1_accuracy": 25.27,
+          "pseudo_label_sources": 1
+        },
+        "vfm_clip_in21k_mean_label": {
+          "type": "proposed",
+          "top1_accuracy": 58.62,
           "pseudo_label_sources": 2
         }
       }

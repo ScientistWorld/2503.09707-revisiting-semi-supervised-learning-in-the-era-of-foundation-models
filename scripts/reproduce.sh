@@ -18,7 +18,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-export VPET_BACKEND="${VPET_BACKEND:-peft}"
 export VPET_TEACHER_EPOCHS="${VPET_TEACHER_EPOCHS:-50}"
 export VPET_STUDENT_EPOCHS="${VPET_STUDENT_EPOCHS:-30}"
 export VPET_BATCH_SIZE="${VPET_BATCH_SIZE:-32}"
@@ -26,4 +25,5 @@ export VPET_EVAL_BATCH_SIZE="${VPET_EVAL_BATCH_SIZE:-64}"
 
 bash scripts/method.sh 3
 bash scripts/method.sh 6
-bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6
+bash scripts/vfm_ensemble.sh 3
+bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6 checkpoints/vfm_ensemble_dtd_n3

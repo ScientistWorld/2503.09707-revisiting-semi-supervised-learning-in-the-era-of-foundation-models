@@ -17,6 +17,9 @@
 - Job `28faab2f-c24` completed the transformer-level PEFT path in about five minutes, establishing that the actual method code runs end-to-end on the compute node.
 - Job `ceda2671-06f` completed the paper-scale 50/30 CLIP PEFT PET run and reproduced the core DTD N3 claim: PET mean-label outperformed labeled-only PEFT and single-source self-training.
 - Job `63b4c843-aab` completed the DTD N6 expansion and reproduced the same PET ordering on a second shot-count setting.
+- Added an Appendix B.6-style VFM-source ensemble experiment for DTD N3. The new method path trains supervised pseudo-label teachers from CLIP-B and ViT-B-IN21k sources, then trains fresh CLIP-B students on single-source and mean-label pseudo-label variants.
+- `scripts/run.sh` and `scripts/reproduce.sh` now run the faithful transformer PEFT path only; the earlier feature-head diagnostic shortcut is no longer reachable from the standard method script.
+- `scripts/download.sh` now fetches the additional public `google/vit-base-patch16-224-in21k` checkpoint used by the VFM-source ensemble experiment.
 
 ## Results
 
@@ -28,9 +31,12 @@ The 50/30-epoch transformer PEFT run produced: labeled-only LoRA 55.64%, labeled
 
 The DTD N6 expansion produced: labeled-only LoRA 59.63%, labeled-only adapter 62.13%, ST 59.41%, PET mean-label 64.84%. This supports `core_claim_plus`: the same method ordering holds for the second DTD shot-count setting, with PET improving over the best labeled-only reproduced baseline by 2.71 points and over ST by 5.43 points.
 
+The VFM-source ensemble experiment is implemented and staged for the next submitted job. No `secondary_claims` milestone is claimed until that job produces `dtd_n3_vfm_ensemble` scores.
+
 ## Remaining
 
-- Extend to full V-PET with an additional VFM backbone such as DINOv2.
+- Run and evaluate the DTD N3 VFM-source ensemble job.
+- If the VFM-source ensemble reproduces the paper's ordering, update milestones to `secondary_claims`.
 - Reproduce broader Table 3 coverage across additional datasets and PEFT/VFM combinations.
 
 ## Issues
@@ -42,9 +48,11 @@ The DTD N6 expansion produced: labeled-only LoRA 59.63%, labeled-only adapter 62
 - Job `ceda2671-06f` validated that the corrected student protocol is necessary: the longer, paper-scale run made PET the best reproduced method on DTD N3.
 - Job `dd51ec97-fb1` was killed by the one-hour test-node limit during DTD N6 ST student training. Teacher prediction artifacts were written, but no final ST/PET N6 scores were produced; the next submission uses a normal node.
 - Job `63b4c843-aab` completed the same N6 run on a normal node without further code changes.
+- The VFM-source ensemble uses a public Hugging Face ViT-B-IN21k checkpoint as the non-CLIP foundation model source. Its scores are not yet known; they require the next compute job.
 
 ## Deviations from Paper
 
 - The implemented experiments are PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant.
-- Full V-PET across CLIP and DINOv2 is not implemented in this reproduction.
+- The new VFM-source ensemble experiment uses CLIP-B plus public ViT-B-IN21K teachers and a CLIP-B student to reproduce the paper's VFM-source pseudo-label diversity claim at small scale.
+- Full V-PET across all paper backbones and datasets is not implemented in this reproduction.
 - The adapter implementation is adapter-style PEFT, not a full AdaptFormer reproduction.

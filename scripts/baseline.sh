@@ -22,7 +22,10 @@ run_dir="checkpoints/random_dtd_n${shots}"
 split_file="data/dtd_n${shots}_seed0.json"
 
 python data/dtd_ssl.py --root data/downloads --shots "$shots" --seed 0 --output "$split_file"
-python baseline/random_baseline.py --splits "$split_file" --output-dir "$run_dir"
+python baseline/random_baseline.py \
+  --splits "$split_file" \
+  --output-dir "$run_dir" \
+  --experiment "dtd_n${shots}_clip_pet"
 python eval/evaluate_predictions.py "$run_dir" --output "$run_dir/scores.json"
 
 echo "Random baseline artifact and local score written to $run_dir. It is not included in scoring/scores.json because the paper does not report a random baseline for Table 3."
