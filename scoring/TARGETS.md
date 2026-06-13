@@ -11,11 +11,11 @@ Tests whether the same semi-supervised improvement holds on DTD with six labeled
 - **Run**: `bash scripts/evaluate.sh <run_dir>`
 
 ## Constraint: dtd_n3_clip_pet
-Tracks the number of teacher pseudo-label sources used to train on the unlabeled set.
+Tracks the number of independent pseudo-label sources used by a submitted method.
 - **Metric**: `pseudo_label_sources` (lower is better at fixed accuracy)
 - **Run**: `bash scripts/evaluate.sh <run_dir>`
 
 ## Constraint: dtd_n6_clip_pet
-Tracks the number of teacher pseudo-label sources used to train on the unlabeled set for the six-shot setting.
+Tracks the number of independent pseudo-label sources used by a submitted method for the six-shot setting.
 - **Metric**: `pseudo_label_sources` (lower is better at fixed accuracy)
 - **Run**: `bash scripts/evaluate.sh <run_dir>`

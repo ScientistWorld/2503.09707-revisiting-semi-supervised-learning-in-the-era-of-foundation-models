@@ -17,13 +17,14 @@
 - Job `28faab2f-c24` completed the transformer-level PEFT path in about five minutes, establishing that the actual method code runs end-to-end on the compute node.
 - Job `ceda2671-06f` completed the paper-scale 50/30 CLIP PEFT PET run and reproduced the core DTD N3 claim: PET mean-label outperformed labeled-only PEFT and single-source self-training.
 - Job `63b4c843-aab` completed the DTD N6 expansion and reproduced the same PET ordering on a second shot-count setting.
-- Added an Appendix B.6-style VFM-source ensemble experiment for DTD N3 as optional code. It is not part of the final scored target set because the reproduced public ViT-B-IN21K single-source result did not match the paper-reported scale.
+- Tested an Appendix B.6-style VFM-source ensemble experiment for DTD N3. It is not part of the final scored target set because the reproduced public ViT-B-IN21K single-source result did not match the paper-reported scale.
 - `scripts/run.sh` and `scripts/reproduce.sh` now run the faithful transformer PEFT path only; the earlier feature-head diagnostic shortcut is no longer reachable from the standard method script.
-- `scripts/download.sh` now fetches the additional public `google/vit-base-patch16-224-in21k` checkpoint used by the VFM-source ensemble experiment.
+- Final verification removed the stale optional VFM-source code path and its extra model download from the packaged environment, because that ablation is not a validated active target.
 - Continuation audit found and fixed integrity issues before the next submission: `method/vpet_features.py` was removed, public DTD split files now include labels only for the labeled subset, prediction files no longer need or save test labels, and `run.sh` rejects stale PET artifacts that lack the corrected transformer-PEFT metadata.
 - The adapter PEFT teacher has been changed from a generic post-block residual hook to an AdaptFormer-style feed-forward adapter branch inside each CLIP encoder layer.
 - Job `736742b1-49b` completed the corrected PET target set on DTD N3 and DTD N6. Post-reproducer validation initially rejected the optional VFM-source ablation, so `scoring/scores.json`, `scoring/reference.json`, and the default scripts now include only the two validated PET experiments.
 - `eval/evaluate_predictions.py` now fills every declared active metric from run artifacts: top-1 accuracy, bottom-quartile class accuracy, confidence ECE, pseudo-label source count, and trainable parameter count. `python validate.py --compare` passes after regenerating `scores.json`, `scores_train.json`, and `scores_test.json`.
+- Final verification kept the milestone at `core_claim_plus`, cleaned method-agnostic docs, removed stale rejected-ablation code/downloads, verified all remaining download URLs, and reran the standalone, train, and test evaluators.
 
 ## Results
 
@@ -64,6 +65,6 @@ The optional VFM-source ensemble run produced: CLIP-B pseudo-label student 54.04
 ## Deviations from Paper
 
 - The implemented experiments are PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant.
-- Optional VFM-source ensemble code uses CLIP-B plus public ViT-B-IN21K teachers and a CLIP-B student, but that ablation is not included in final scores because it did not validate against the paper-reported ViT-only scale.
+- Optional VFM-source ensemble code was removed from the packaged environment because that ablation is not included in final scores and did not validate against the paper-reported ViT-only scale.
 - Full V-PET across all paper backbones and datasets is not implemented in this reproduction.
 - The adapter implementation is an AdaptFormer-style feed-forward adapter branch inside each frozen CLIP encoder layer; it is still a compact local reproduction rather than importing an upstream AdaptFormer library.

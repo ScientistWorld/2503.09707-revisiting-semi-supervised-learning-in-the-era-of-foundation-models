@@ -10,4 +10,4 @@ Classic semi-supervised algorithms were largely designed for training models fro
 
 ## Success Criteria
 
-A successful solution should improve Top-1 test accuracy on few-shot image classification while using the same labeled set, unlabeled set, pretrained backbone family, and evaluation split. It should also report the amount of pseudo-label supervision used so improvements cannot come only from unbounded ensembling or resource scaling.
+A successful solution should improve Top-1 test accuracy on few-shot image classification while using the same labeled set, unlabeled set, pretrained backbone family, and evaluation split. It should also report how many independent sources of generated supervision are used for unlabeled data so improvements cannot come only from unbounded ensembling or resource scaling.

@@ -9,8 +9,8 @@
 #
 # Update the storage estimate below as you add downloads.
 #
-# Estimated total download size: 1.5 GB
-# Estimated disk usage after extraction: 2.2 GB
+# Estimated total download size: 1.2 GB
+# Estimated disk usage after extraction: 1.8 GB
 #
 # This script writes only to workspace-local paths so a fresh clone can
 # reproduce the required files without relying on machine-local caches.
@@ -47,9 +47,3 @@ mkdir -p "$model_dir"
 fetch_file https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/config.json "$model_dir/config.json"
 fetch_file https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/preprocessor_config.json "$model_dir/preprocessor_config.json"
 fetch_file https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/pytorch_model.bin "$model_dir/pytorch_model.bin"
-
-vit_model_dir=data/downloads/vit-base-patch16-224-in21k
-mkdir -p "$vit_model_dir"
-fetch_file https://huggingface.co/google/vit-base-patch16-224-in21k/resolve/main/config.json "$vit_model_dir/config.json"
-fetch_file https://huggingface.co/google/vit-base-patch16-224-in21k/resolve/main/preprocessor_config.json "$vit_model_dir/preprocessor_config.json"
-fetch_file https://huggingface.co/google/vit-base-patch16-224-in21k/resolve/main/pytorch_model.bin "$vit_model_dir/pytorch_model.bin"

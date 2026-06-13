@@ -2,13 +2,17 @@
 
 ## Metrics
 
-The primary metric is Top-1 classification accuracy on the held-out test split, reported as a percentage. The constraint metric is `pseudo_label_sources`, the number of independently trained models whose pseudo-labels are used for the unlabeled training set; lower is preferred at fixed accuracy because it reflects a smaller ensemble budget.
+The primary metric is Top-1 classification accuracy on the held-out test split, reported as a percentage.
+
+The gym also reports constraint and diagnostic metrics:
+- `bottom_quartile_class_accuracy`: average accuracy over the worst-performing quarter of classes, to discourage improvements that only help easy classes.
+- `confidence_ece`: expected calibration error from submitted confidences or logits, to discourage overconfident predictions.
+- `pseudo_label_sources`: number of independently trained pseudo-label sources used for the unlabeled training set; lower is preferred at fixed accuracy.
+- `trainable_params`: number of trainable parameters; lower is preferred at fixed accuracy.
 
 ## Baselines and Targets
 
-The reproduction targets DTD 3-shot and 6-shot settings with a CLIP ViT-B backbone. Paper reference points from Table 3 are labeled-only LoRA, labeled-only AdaptFormer, single-source self-training, and PEFT pseudo-label ensembling. The proposed method targets are 63.35% Top-1 for DTD 3-shot and 68.20% Top-1 for DTD 6-shot in the CLIP LoRA PET setting with two pseudo-label sources.
-
-The secondary target is the paper's DTD 3-shot VFM-source pseudo-label ensemble comparison from Appendix B.6. It compares single-source pseudo-label training against mean-label pseudo-labels from two independently trained foundation-model sources, while scoring the number of pseudo-label sources as an ensemble-budget constraint.
+The active gym targets are DTD 3-shot and DTD 6-shot semi-supervised texture classification using the fixed CLIP ViT-B/16 image backbone. `scoring/reference.json` contains the paper-reported Table 3 comparison points for these settings, and `scoring/scores.json` contains the reproduced baseline scores that future methods should beat.
 
 ## Evaluation Protocol
 

@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final package validated. PET mean-label reproduces the core claim on DTD N3 and N6, scores include declared constraint metrics, and python validate.py --compare passes."
+notes: "Final verification complete: docs cleaned, stale rejected ablation removed, downloads and validators checked; active PET DTD N3/N6 gym is ready at core_claim_plus."

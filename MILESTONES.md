@@ -35,5 +35,9 @@
 - Regenerated `scores.json`, `scores_train.json`, and `scores_test.json` with all declared active metrics filled from artifacts, including bottom-quartile class accuracy, confidence ECE, pseudo-label sources, and trainable parameter count.
 - `python validate.py --compare` passes with the active DTD N3 and DTD N6 PET experiments.
 
+### [2026-06-13 22:19] - core_claim_plus
+- Final verification kept the active milestone at `core_claim_plus` because the earlier secondary-claim entry depended on a VFM-source ablation that was later rejected against the paper-reported scale.
+- Cleaned method-agnostic documentation, removed stale rejected-ablation code and downloads from the packaged environment, verified download URLs, and reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare`.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`. The optional VFM-source ablation remains excluded because its single-source public ViT result did not match the paper-reported scale closely enough for a supported secondary-claim milestone.

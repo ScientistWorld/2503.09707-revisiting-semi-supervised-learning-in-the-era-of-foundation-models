@@ -37,7 +37,6 @@ def infer_split_path(run_dir: Path, metadata: dict) -> Path:
 
     allowed_experiments = {
         f"dtd_n{shots}_clip_pet",
-        f"dtd_n{shots}_vfm_ensemble",
     }
     if experiment not in allowed_experiments:
         raise ValueError(
