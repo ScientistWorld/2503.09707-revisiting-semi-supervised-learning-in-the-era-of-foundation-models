@@ -11,7 +11,7 @@ Use DTD split 1 with exactly N labeled examples per class selected by seed 0 fro
 ## Pseudo-Label Budget
 Report `pseudo_label_sources` for every scored method. A method that uses extra teachers, extra backbones, or extra independently trained pseudo-label generators must count them.
 
-The evaluator reads `pseudo_label_sources` from `metadata.json`; future submissions must keep teacher/source identifiers in metadata so this constraint can be audited from run artifacts.
+The evaluator derives `pseudo_label_sources` from `metadata.metrics.<method>.pseudo_label_source_ids` when source IDs are present and checks consistency with any reported count. Future submissions must keep teacher/source identifiers in metadata so this constraint can be audited from run artifacts.
 
 ## Compliance Checklist
 - [ ] Backbone is `openai/clip-vit-base-patch16`
@@ -19,4 +19,4 @@ The evaluator reads `pseudo_label_sources` from `metadata.json`; future submissi
 - [ ] Dataset is DTD split 1
 - [ ] Labeled subset uses the experiment's shot count with seed 0
 - [ ] Test labels are used only by `scripts/evaluate.sh`
-- [ ] `pseudo_label_sources` counts every pseudo-label teacher used
+- [ ] `pseudo_label_source_ids` lists every pseudo-label teacher used

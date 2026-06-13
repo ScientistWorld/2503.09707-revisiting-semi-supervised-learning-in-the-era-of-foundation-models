@@ -12,4 +12,4 @@ The secondary target is the paper's DTD 3-shot VFM-source pseudo-label ensemble 
 
 ## Evaluation Protocol
 
-Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, matches predictions to eval-owned test labels from `data/dtd_n*_seed0.json` by `relpath`, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
+Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Public split files include explicit labels only for the labeled subset. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, infers fixed test labels from the DTD class relpaths, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.

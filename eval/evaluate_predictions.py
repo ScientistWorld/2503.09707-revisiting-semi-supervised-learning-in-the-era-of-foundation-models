@@ -8,7 +8,17 @@ from pathlib import Path
 
 def load_test_labels(split_path: Path) -> dict[str, int]:
     split = json.loads(split_path.read_text())
-    return {item["relpath"]: int(item["label"]) for item in split["test"]}
+    class_to_id = {name: idx for idx, name in enumerate(split["classes"])}
+    labels = {}
+    for item in split["test"]:
+        if "label" in item:
+            labels[item["relpath"]] = int(item["label"])
+            continue
+        class_name = item["relpath"].split("/", 1)[0]
+        if class_name not in class_to_id:
+            raise ValueError(f"{split_path}: cannot infer class from relpath {item['relpath']!r}")
+        labels[item["relpath"]] = class_to_id[class_name]
+    return labels
 
 
 def infer_split_path(run_dir: Path, metadata: dict) -> Path:
@@ -78,11 +88,27 @@ def evaluate_run(run_dir: Path) -> tuple[str, dict]:
         method = pred_path.name.removesuffix("_predictions.json")
         rows = json.loads(pred_path.read_text())
         method_meta = metadata.get("metrics", {}).get(method, {})
-        if "pseudo_label_sources" not in method_meta:
-            raise ValueError(f"{run_dir}: metadata.metrics.{method}.pseudo_label_sources is required")
+        source_ids = method_meta.get("pseudo_label_source_ids")
+        if source_ids is not None:
+            if not isinstance(source_ids, list):
+                raise ValueError(f"{run_dir}: metadata.metrics.{method}.pseudo_label_source_ids must be a list")
+            pseudo_label_sources = len(set(str(source) for source in source_ids))
+            reported_sources = method_meta.get("pseudo_label_sources")
+            if reported_sources is not None and int(reported_sources) != pseudo_label_sources:
+                raise ValueError(
+                    f"{run_dir}: metadata.metrics.{method}.pseudo_label_sources={reported_sources} "
+                    f"does not match source id count {pseudo_label_sources}"
+                )
+        elif "pseudo_label_sources" in method_meta:
+            pseudo_label_sources = int(method_meta["pseudo_label_sources"])
+        else:
+            raise ValueError(
+                f"{run_dir}: metadata.metrics.{method}.pseudo_label_source_ids "
+                f"or pseudo_label_sources is required"
+            )
         results[method] = {
             "top1_accuracy": accuracy(rows, labels_by_relpath),
-            "pseudo_label_sources": method_meta["pseudo_label_sources"],
+            "pseudo_label_sources": pseudo_label_sources,
         }
     return experiment, results
 

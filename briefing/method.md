@@ -8,7 +8,7 @@ The paper proposes VFM-PEFT Ensemble Training (V-PET), a simple self-training ap
 
 V-PET first fine-tunes multiple frozen vision foundation model backbones using multiple PEFT methods on the small labeled set. Each trained teacher predicts a hard class for every unlabeled image. The hard predictions are converted to one-hot vectors and averaged across teachers, producing a soft mean-label pseudo-label for each unlabeled image. A final PEFT student is then reinitialized from the original pretrained backbone and trained in one round on all pseudo-labeled unlabeled examples, with confidence threshold zero.
 
-The staged reproduction covers PET with two PEFT teachers on CLIP-B and adds a VFM-source ensemble variant where hard pseudo-labels from CLIP-B and ViT-B-IN21K teachers are averaged before training a fresh CLIP-B student.
+The staged reproduction covers PET with LoRA and AdaptFormer-style feed-forward adapter teachers on CLIP-B, and adds a VFM-source ensemble variant where hard pseudo-labels from CLIP-B and ViT-B-IN21K teachers are averaged before training a fresh CLIP-B student.
 
 ## Main Claims
 

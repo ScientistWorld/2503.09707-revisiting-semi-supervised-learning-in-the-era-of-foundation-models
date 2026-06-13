@@ -62,18 +62,20 @@ def build_dtd_splits(root: Path, shots: int, seed: int = 0, split_id: int = 1) -
         labeled_rel.update(train_rels[:shots])
         train_rows.extend((rel, cls) for rel in train_rels)
 
-    def make_item(rel: str, cls: str) -> dict:
-        return {
+    def make_item(rel: str, cls: str, include_label: bool) -> dict:
+        item = {
             "path": str(image_root / rel),
             "relpath": rel,
-            "label": class_to_id[cls],
-            "class_name": cls,
         }
+        if include_label:
+            item["label"] = class_to_id[cls]
+            item["class_name"] = cls
+        return item
 
-    labeled = [make_item(rel, cls) for rel, cls in train_rows if rel in labeled_rel]
-    unlabeled = [make_item(rel, cls) for rel, cls in train_rows if rel not in labeled_rel]
-    val = [make_item(rel, cls) for cls, rels in by_class.items() for rel in rels if rel in val_rel]
-    test = [make_item(rel, cls) for rel, cls in test_rows]
+    labeled = [make_item(rel, cls, include_label=True) for rel, cls in train_rows if rel in labeled_rel]
+    unlabeled = [make_item(rel, cls, include_label=False) for rel, cls in train_rows if rel not in labeled_rel]
+    val = [make_item(rel, cls, include_label=False) for cls, rels in by_class.items() for rel in rels if rel in val_rel]
+    test = [make_item(rel, cls, include_label=False) for rel, cls in test_rows]
     return DtdSplits(classes=classes, labeled=labeled, unlabeled=unlabeled, val=val, test=test)
 
 

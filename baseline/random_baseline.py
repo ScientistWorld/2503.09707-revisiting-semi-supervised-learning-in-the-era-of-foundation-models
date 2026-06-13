@@ -25,7 +25,6 @@ def main() -> None:
         logits[pred] = 1.0
         rows.append({
             "relpath": item["relpath"],
-            "label": int(item["label"]),
             "prediction": pred,
             "confidence": 1.0 / num_classes,
             "logits": logits,

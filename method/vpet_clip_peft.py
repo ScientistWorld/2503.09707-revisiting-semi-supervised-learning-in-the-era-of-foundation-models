@@ -13,6 +13,7 @@ import gc
 import json
 import math
 import random
+import types
 from dataclasses import dataclass
 from itertools import cycle
 from pathlib import Path
@@ -40,7 +41,10 @@ class HardImageDataset(Dataset):
         item = self.items[idx]
         image = Image.open(item["path"]).convert("RGB")
         pixels = self.processor(images=image, return_tensors="pt")["pixel_values"][0]
-        return {"pixel_values": pixels, "label": int(item["label"]), "relpath": item["relpath"]}
+        row = {"pixel_values": pixels, "relpath": item["relpath"]}
+        if "label" in item:
+            row["label"] = int(item["label"])
+        return row
 
 
 class SoftImageDataset(Dataset):
@@ -56,7 +60,7 @@ class SoftImageDataset(Dataset):
         item = self.items[idx]
         image = Image.open(item["path"]).convert("RGB")
         pixels = self.processor(images=image, return_tensors="pt")["pixel_values"][0]
-        return {"pixel_values": pixels, "target": self.targets[idx], "label": int(item["label"]), "relpath": item["relpath"]}
+        return {"pixel_values": pixels, "target": self.targets[idx], "relpath": item["relpath"]}
 
 
 class LoRALinear(nn.Module):
@@ -108,7 +112,6 @@ class ClipPeftClassifier(nn.Module):
         for param in self.backbone.parameters():
             param.requires_grad = False
         self.variant = variant
-        self._hooks = []
 
         if variant == "lora":
             self._inject_lora(lora_rank)
@@ -131,15 +134,36 @@ class ClipPeftClassifier(nn.Module):
         for layer in self.backbone.vision_model.encoder.layers:
             layer.pet_adapter = ResidualAdapter(hidden, bottleneck)
 
-            def make_hook(adapter: ResidualAdapter) -> Callable:
-                def hook(_module: nn.Module, _inputs: tuple, output):
-                    if isinstance(output, tuple):
-                        return (output[0] + adapter(output[0]),) + output[1:]
-                    return output + adapter(output)
+            def make_forward(adapter: ResidualAdapter) -> Callable:
+                def forward(
+                    layer_self: nn.Module,
+                    hidden_states: torch.Tensor,
+                    attention_mask: torch.Tensor,
+                    causal_attention_mask: torch.Tensor,
+                    output_attentions: bool = False,
+                ):
+                    residual = hidden_states
+                    hidden_states = layer_self.layer_norm1(hidden_states)
+                    attn_outputs = layer_self.self_attn(
+                        hidden_states=hidden_states,
+                        attention_mask=attention_mask,
+                        causal_attention_mask=causal_attention_mask,
+                        output_attentions=output_attentions,
+                    )
+                    hidden_states = residual + attn_outputs[0]
 
-                return hook
+                    residual = hidden_states
+                    normed_states = layer_self.layer_norm2(hidden_states)
+                    hidden_states = residual + layer_self.mlp(normed_states) + adapter(normed_states)
 
-            self._hooks.append(layer.register_forward_hook(make_hook(layer.pet_adapter)))
+                    outputs = (hidden_states,)
+                    if output_attentions:
+                        outputs += (attn_outputs[1],)
+                    return outputs
+
+                return forward
+
+            layer.forward = types.MethodType(make_forward(layer.pet_adapter), layer)
 
     def forward(self, pixel_values: torch.Tensor) -> torch.Tensor:
         embeds = self.backbone(pixel_values=pixel_values).image_embeds
@@ -250,7 +274,10 @@ def predict(
     with torch.no_grad():
         for batch in tqdm(loader, desc=desc):
             logits.append(model(batch["pixel_values"].to(device)).cpu())
-            labels.append(batch["label"])
+            if "label" in batch:
+                labels.append(batch["label"])
+            else:
+                labels.append(torch.full((len(batch["relpath"]),), -1, dtype=torch.long))
             relpaths.extend(batch["relpath"])
     return PredictionBundle(torch.cat(logits), torch.cat(labels).long(), relpaths)
 
@@ -264,13 +291,15 @@ def save_predictions(path: Path, bundle: PredictionBundle) -> None:
     pred = probs.argmax(dim=-1)
     rows = []
     for i, rel in enumerate(bundle.relpaths):
-        rows.append({
+        row = {
             "relpath": rel,
-            "label": int(bundle.labels[i]),
             "prediction": int(pred[i]),
             "confidence": float(probs[i, pred[i]]),
             "logits": [float(v) for v in bundle.logits[i].tolist()],
-        })
+        }
+        if int(bundle.labels[i]) >= 0:
+            row["label"] = int(bundle.labels[i])
+        rows.append(row)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rows))
 
@@ -305,8 +334,8 @@ def run(args: argparse.Namespace) -> None:
         unlabeled_pred = predict(teacher, splits["unlabeled"], processor, args.eval_batch_size, device, f"pseudo {variant}")
         method_name = f"labeled_only_{variant}"
         metrics[method_name] = {
-            "top1_accuracy": accuracy(test_pred.logits, test_pred.labels),
             "pseudo_label_sources": 0,
+            "pseudo_label_source_ids": [],
             "trainable_params": sum(p.numel() for p in teacher.parameters() if p.requires_grad),
         }
         save_predictions(args.output_dir / f"{method_name}_predictions.json", test_pred)
@@ -319,8 +348,8 @@ def run(args: argparse.Namespace) -> None:
     train_soft(st_student, splits["labeled"], splits["unlabeled"], st_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student st")
     st_pred = predict(st_student, splits["test"], processor, args.eval_batch_size, device, "test st")
     metrics["st_lora"] = {
-        "top1_accuracy": accuracy(st_pred.logits, st_pred.labels),
         "pseudo_label_sources": 1,
+        "pseudo_label_source_ids": ["lora"],
         "trainable_params": sum(p.numel() for p in st_student.parameters() if p.requires_grad),
     }
     save_predictions(args.output_dir / "st_lora_predictions.json", st_pred)
@@ -335,8 +364,8 @@ def run(args: argparse.Namespace) -> None:
     train_soft(pet_student, splits["labeled"], splits["unlabeled"], pet_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student pet")
     pet_pred = predict(pet_student, splits["test"], processor, args.eval_batch_size, device, "test pet")
     metrics["pet_mean_label"] = {
-        "top1_accuracy": accuracy(pet_pred.logits, pet_pred.labels),
         "pseudo_label_sources": 2,
+        "pseudo_label_source_ids": ["lora", "adapter"],
         "trainable_params": sum(p.numel() for p in pet_student.parameters() if p.requires_grad),
     }
     save_predictions(args.output_dir / "pet_mean_label_predictions.json", pet_pred)
@@ -348,6 +377,7 @@ def run(args: argparse.Namespace) -> None:
         "seed": args.seed,
         "model": "openai/clip-vit-base-patch16",
         "peft_scope": "clip_vision_transformer",
+        "adapter_impl": "adaptformer_ffn_branch",
         "student_training": "labeled_plus_pseudo_unlabeled",
         "classes": splits["classes"],
         "split_sizes": {k: len(splits[k]) for k in ["labeled", "unlabeled", "val", "test"]},

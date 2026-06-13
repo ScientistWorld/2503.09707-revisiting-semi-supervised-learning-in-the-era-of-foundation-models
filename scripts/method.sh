@@ -11,9 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 shots="${1:-3}"
-epochs="${VPET_EPOCHS:-80}"
-teacher_epochs="${VPET_TEACHER_EPOCHS:-$epochs}"
-student_epochs="${VPET_STUDENT_EPOCHS:-$epochs}"
+teacher_epochs="${VPET_TEACHER_EPOCHS:-50}"
+student_epochs="${VPET_STUDENT_EPOCHS:-30}"
 run_dir="checkpoints/vpet_dtd_n${shots}"
 split_file="data/dtd_n${shots}_seed0.json"
 

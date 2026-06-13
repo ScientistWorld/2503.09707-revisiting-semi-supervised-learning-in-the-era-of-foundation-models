@@ -44,7 +44,10 @@ class HardImageDataset(Dataset):
         item = self.items[idx]
         image = Image.open(item["path"]).convert("RGB")
         pixels = self.processor(images=image, return_tensors="pt")["pixel_values"][0]
-        return {"pixel_values": pixels, "label": int(item["label"]), "relpath": item["relpath"]}
+        row = {"pixel_values": pixels, "relpath": item["relpath"]}
+        if "label" in item:
+            row["label"] = int(item["label"])
+        return row
 
 
 class SoftImageDataset(Dataset):
@@ -60,7 +63,7 @@ class SoftImageDataset(Dataset):
         item = self.items[idx]
         image = Image.open(item["path"]).convert("RGB")
         pixels = self.processor(images=image, return_tensors="pt")["pixel_values"][0]
-        return {"pixel_values": pixels, "target": self.targets[idx], "label": int(item["label"]), "relpath": item["relpath"]}
+        return {"pixel_values": pixels, "target": self.targets[idx], "relpath": item["relpath"]}
 
 
 class LoRALinear(nn.Module):
@@ -242,7 +245,10 @@ def predict(
     with torch.no_grad():
         for batch in tqdm(loader, desc=desc):
             logits.append(model(batch["pixel_values"].to(device)).cpu())
-            labels.append(batch["label"])
+            if "label" in batch:
+                labels.append(batch["label"])
+            else:
+                labels.append(torch.full((len(batch["relpath"]),), -1, dtype=torch.long))
             relpaths.extend(batch["relpath"])
     return PredictionBundle(torch.cat(logits), torch.cat(labels).long(), relpaths)
 
@@ -256,13 +262,15 @@ def save_predictions(path: Path, bundle: PredictionBundle) -> None:
     pred = probs.argmax(dim=-1)
     rows = []
     for i, rel in enumerate(bundle.relpaths):
-        rows.append({
+        row = {
             "relpath": rel,
-            "label": int(bundle.labels[i]),
             "prediction": int(pred[i]),
             "confidence": float(probs[i, pred[i]]),
             "logits": [float(v) for v in bundle.logits[i].tolist()],
-        })
+        }
+        if int(bundle.labels[i]) >= 0:
+            row["label"] = int(bundle.labels[i])
+        rows.append(row)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rows))
 
@@ -307,7 +315,6 @@ def run(args: argparse.Namespace) -> None:
         test_pred = predict(teacher, splits["test"], processor, args.eval_batch_size, device, f"test teacher {name}")
         unlabeled_pred = predict(teacher, splits["unlabeled"], processor, args.eval_batch_size, device, f"pseudo {name}")
         teacher_metrics[name] = {
-            "test_accuracy": accuracy(test_pred.logits, test_pred.labels),
             "trainable_params": sum(p.numel() for p in teacher.parameters() if p.requires_grad),
         }
         teacher_one_hots[name] = F.one_hot(unlabeled_pred.logits.argmax(dim=-1), num_classes=num_classes).float()
@@ -341,9 +348,12 @@ def run(args: argparse.Namespace) -> None:
         )
         pred = predict(student, splits["test"], clip_processor, args.eval_batch_size, device, f"test {method_name}")
         source_count = 2 if method_name.endswith("mean_label") else 1
+        source_ids = ["clip", "vit_in21k"] if source_count == 2 else [method_name.removeprefix("vfm_").removesuffix("_labels")]
+        if source_ids == ["in21k"]:
+            source_ids = ["vit_in21k"]
         metrics[method_name] = {
-            "top1_accuracy": accuracy(pred.logits, pred.labels),
             "pseudo_label_sources": source_count,
+            "pseudo_label_source_ids": source_ids,
             "trainable_params": sum(p.numel() for p in student.parameters() if p.requires_grad),
         }
         save_predictions(args.output_dir / f"{method_name}_predictions.json", pred)

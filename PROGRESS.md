@@ -20,6 +20,8 @@
 - Added an Appendix B.6-style VFM-source ensemble experiment for DTD N3. The new method path trains supervised pseudo-label teachers from CLIP-B and ViT-B-IN21k sources, then trains fresh CLIP-B students on single-source and mean-label pseudo-label variants.
 - `scripts/run.sh` and `scripts/reproduce.sh` now run the faithful transformer PEFT path only; the earlier feature-head diagnostic shortcut is no longer reachable from the standard method script.
 - `scripts/download.sh` now fetches the additional public `google/vit-base-patch16-224-in21k` checkpoint used by the VFM-source ensemble experiment.
+- Continuation audit found and fixed integrity issues before the next submission: `method/vpet_features.py` was removed, public DTD split files now include labels only for the labeled subset, prediction files no longer need or save test labels, and `run.sh` rejects stale PET artifacts that lack the corrected transformer-PEFT metadata.
+- The adapter PEFT teacher has been changed from a generic post-block residual hook to an AdaptFormer-style feed-forward adapter branch inside each CLIP encoder layer. Because this changes the method, the next job reruns PET N3/N6 before restoring `core_claim_plus`.
 
 ## Results
 
@@ -31,12 +33,13 @@ The 50/30-epoch transformer PEFT run produced: labeled-only LoRA 55.64%, labeled
 
 The DTD N6 expansion produced: labeled-only LoRA 59.63%, labeled-only adapter 62.13%, ST 59.41%, PET mean-label 64.84%. This supports `core_claim_plus`: the same method ordering holds for the second DTD shot-count setting, with PET improving over the best labeled-only reproduced baseline by 2.71 points and over ST by 5.43 points.
 
-The VFM-source ensemble experiment is implemented and staged for the next submitted job. No `secondary_claims` milestone is claimed until that job produces `dtd_n3_vfm_ensemble` scores.
+The VFM-source ensemble experiment is implemented and staged for the next submitted job. No `core_claim_plus` restoration or `secondary_claims` milestone is claimed until the corrected job produces fresh PET N3/N6 and `dtd_n3_vfm_ensemble` scores.
 
 ## Remaining
 
+- Rerun and evaluate DTD N3/N6 PET with the corrected AdaptFormer-style adapter teacher.
 - Run and evaluate the DTD N3 VFM-source ensemble job.
-- If the VFM-source ensemble reproduces the paper's ordering, update milestones to `secondary_claims`.
+- If the corrected PET runs reproduce the N3/N6 ordering, restore `core_claim_plus`; if the VFM-source ensemble also reproduces the paper's ordering, update milestones to `secondary_claims`.
 - Reproduce broader Table 3 coverage across additional datasets and PEFT/VFM combinations.
 
 ## Issues
@@ -49,10 +52,11 @@ The VFM-source ensemble experiment is implemented and staged for the next submit
 - Job `dd51ec97-fb1` was killed by the one-hour test-node limit during DTD N6 ST student training. Teacher prediction artifacts were written, but no final ST/PET N6 scores were produced; the next submission uses a normal node.
 - Job `63b4c843-aab` completed the same N6 run on a normal node without further code changes.
 - The VFM-source ensemble uses a public Hugging Face ViT-B-IN21k checkpoint as the non-CLIP foundation model source. Its scores are not yet known; they require the next compute job.
+- The prior N3/N6 scores remain useful provenance, but the next run should supersede them because the adapter implementation was corrected after audit.
 
 ## Deviations from Paper
 
 - The implemented experiments are PET on CLIP with LoRA and adapter PEFT teachers, corresponding to the paper's single-backbone PET variant.
 - The new VFM-source ensemble experiment uses CLIP-B plus public ViT-B-IN21K teachers and a CLIP-B student to reproduce the paper's VFM-source pseudo-label diversity claim at small scale.
 - Full V-PET across all paper backbones and datasets is not implemented in this reproduction.
-- The adapter implementation is adapter-style PEFT, not a full AdaptFormer reproduction.
+- The adapter implementation is an AdaptFormer-style feed-forward adapter branch inside each frozen CLIP encoder layer; it is still a compact local reproduction rather than importing an upstream AdaptFormer library.
