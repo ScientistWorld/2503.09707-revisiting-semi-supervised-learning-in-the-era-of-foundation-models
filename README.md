@@ -29,7 +29,7 @@ Classic semi-supervised algorithms were largely designed for training models fro
 
 ## Success Criteria
 
-A successful solution should improve Top-1 test accuracy on few-shot image classification while using the same labeled set, unlabeled set, pretrained backbone family, and evaluation split. It should also report the amount of pseudo-label supervision used so improvements cannot come only from unbounded ensembling or resource scaling.
+A successful solution should improve Top-1 test accuracy on few-shot image classification while using the same labeled set, unlabeled set, pretrained backbone family, and evaluation split. It should also report how many independent sources of generated supervision are used for unlabeled data so improvements cannot come only from unbounded ensembling or resource scaling.
 
 ---
 
@@ -55,13 +55,17 @@ The primary claim is that mean-label pseudo-label ensembling across diverse PEFT
 
 ## Metrics
 
-The primary metric is Top-1 classification accuracy on the held-out test split, reported as a percentage. The constraint metric is `pseudo_label_sources`, the number of independently trained models whose pseudo-labels are used for the unlabeled training set; lower is preferred at fixed accuracy because it reflects a smaller ensemble budget.
+The primary metric is Top-1 classification accuracy on the held-out test split, reported as a percentage.
+
+The gym also reports constraint and diagnostic metrics:
+- `bottom_quartile_class_accuracy`: average accuracy over the worst-performing quarter of classes, to discourage improvements that only help easy classes.
+- `confidence_ece`: expected calibration error from submitted confidences or logits, to discourage overconfident predictions.
+- `pseudo_label_sources`: number of independently trained pseudo-label sources used for the unlabeled training set; lower is preferred at fixed accuracy.
+- `trainable_params`: number of trainable parameters; lower is preferred at fixed accuracy.
 
 ## Baselines and Targets
 
-The reproduction targets DTD 3-shot and 6-shot settings with a CLIP ViT-B backbone. Paper reference points from Table 3 are labeled-only LoRA, labeled-only AdaptFormer, single-source self-training, and PEFT pseudo-label ensembling. The proposed method targets are 63.35% Top-1 for DTD 3-shot and 68.20% Top-1 for DTD 6-shot in the CLIP LoRA PET setting with two pseudo-label sources.
-
-The secondary target is the paper's DTD 3-shot VFM-source pseudo-label ensemble comparison from Appendix B.6. It compares single-source pseudo-label training against mean-label pseudo-labels from two independently trained foundation-model sources, while scoring the number of pseudo-label sources as an ensemble-budget constraint.
+The active gym targets are DTD 3-shot and DTD 6-shot semi-supervised texture classification using the fixed CLIP ViT-B/16 image backbone. `scoring/reference.json` contains the paper-reported Table 3 comparison points for these settings, and `scoring/scores.json` contains the reproduced baseline scores that future methods should beat.
 
 ## Evaluation Protocol
 
@@ -310,6 +314,51 @@ Use DTD split 1. Sample exactly N labeled examples per class from the official t
 
 </details>
 
+### Iteration 8: gpt-5.5 (verifier)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 7m | **GPU**: 0.0h
+- **Jobs**: 8 total (6 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 20:47] - method_runs
+- Implemented the paper's PET computation for CLIP on DTD: supervised PEFT teachers, hard pseudo-labels, mean-label ensembling, and one-round self-training.
+- Verified the method executes end-to-end on the compute node.
+
+### [2026-06-13 20:47] - core_claim
+- Reproduced the core DTD N3 ordering: PET mean-label ensembling outperformed labeled-only PEFT teachers and single-source self-training.
+
+### [2026-06-13 20:47] - core_claim_plus
+- Expanded the same PET experiment to DTD N6 and reproduced the same ordering on a second shot-count setting.
+- Added a DTD N3 VFM-source ensemble experiment for the next job, but do not claim `secondary_claims` until the submitted run produces scores.
+
+### [2026-06-13 21:25] - core_claim
+- Continuation audit reset the active milestone to `core_claim`.
+- Fixed audit issues: removed the feature-cache surrogate from `method/`, stripped explicit unlabeled/test labels from public split files, made evaluation infer test labels independently, and replaced the adapter teacher with an AdaptFormer-style feed-forward adapter branch.
+- The next job must rerun PET N3/N6 and the VFM-source ensemble before restoring `core_claim_plus` or claiming `secondary_claims`.
+
+### [2026-06-13 21:50] - secondary_claims
+- Job `736742b1-49b` completed successfully after the audit fixes.
+- Restored `core_claim_plus`: corrected PET mean-label ensembling outperformed labeled-only LoRA, labeled-only adapter, and single-source self-training on both DTD N3 and DTD N6.
+- Reproduced the secondary VFM-source ensemble claim on DTD N3: the CLIP-B + ViT-B-IN21K mean-label student outperformed the corresponding single-source pseudo-label students.
+- `python validate.py --compare` passes; the remaining validator score-count print is cosmetic and comes from read-only `validate.py`, while the comparison table covers all three scored experiments.
+
+### [2026-06-13 21:56] - core_claim_plus
+- Post-reproducer validation rejected the VFM-source ablation because the reproduced ViT-B-IN21K single-source result was 51.01% while the paper reports 25.27% in Appendix B.6 Table 11.
+- Rechecked the paper value and removed `dtd_n3_vfm_ensemble` from the active scored target set rather than changing the reference or keeping an inconsistent score.
+- The validated PET experiments on DTD N3 and DTD N6 remain active and support `core_claim_plus`.
+
+### [2026-06-13 22:15] - core_claim_plus
+- Regenerated `scores.json`, `scores_train.json`, and `scores_test.json` with all declared active metrics filled from artifacts, including bottom-quartile class accuracy, confidence ECE, pseudo-label sources, and trainable parameter count.
+- `python validate.py --compare` passes with the active DTD N3 and DTD N6 PET experiments.
+
+### [2026-06-13 22:19] - core_claim_plus
+- Final verification kept the active milestone at `core_claim_plus` because the earlier secondary-claim entry depended on a VFM-source ablation that was later rejected against the paper-reported scale.
+- Cleaned method-agnostic documentation, removed stale rejected-ablation code and downloads from the packaged environment, verified download URLs, and reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare`.
+
+</details>
+
 
 ---
 
@@ -318,4 +367,4 @@ Use DTD split 1. Sample exactly N labeled examples per class from the official t
 **Current: core_claim_plus**
 
 ## Stop Justification
-- Completed at milestone `secondary_claims`.
+- Completed at milestone `core_claim_plus`.

@@ -40,4 +40,4 @@
 - Cleaned method-agnostic documentation, removed stale rejected-ablation code and downloads from the packaged environment, verified download URLs, and reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare`.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`. The optional VFM-source ablation remains excluded because its single-source public ViT result did not match the paper-reported scale closely enough for a supported secondary-claim milestone.
+- Completed at milestone `core_claim_plus`.
