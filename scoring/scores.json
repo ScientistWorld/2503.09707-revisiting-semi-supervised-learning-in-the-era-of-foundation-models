@@ -1,6 +1,6 @@
 {
   "experiments": {
-    "dtd_n3_clip_pet": {
+    "dtd_n3_clip_ssl": {
       "results": {
         "labeled_only_adapter": {
           "bottom_quartile_class_accuracy": 20.0,
@@ -32,7 +32,7 @@
         }
       }
     },
-    "dtd_n6_clip_pet": {
+    "dtd_n6_clip_ssl": {
       "results": {
         "labeled_only_adapter": {
           "bottom_quartile_class_accuracy": 32.95454545454545,

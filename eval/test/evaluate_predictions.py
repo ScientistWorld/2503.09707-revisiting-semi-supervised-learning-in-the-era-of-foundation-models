@@ -63,7 +63,9 @@ def infer_split_path(run_dir: Path, metadata: dict) -> Path:
     if shots is None:
         raise ValueError(f"{run_dir}: cannot infer DTD shot count from metadata or run directory")
 
+    public_experiment = f"dtd_n{shots}_clip_ssl"
     allowed_experiments = {
+        public_experiment,
         f"dtd_n{shots}_clip_pet",
     }
     if experiment not in allowed_experiments:
@@ -71,6 +73,7 @@ def infer_split_path(run_dir: Path, metadata: dict) -> Path:
             f"{run_dir}: metadata experiment '{experiment}' does not match "
             f"one of {sorted(allowed_experiments)} for shots={shots}"
         )
+    metadata["_public_experiment"] = public_experiment
 
     split_path = Path(f"data/dtd_n{shots}_seed0.json")
     if not split_path.exists():
@@ -224,8 +227,8 @@ def trainable_params(run_dir: Path, metadata: dict, method: str) -> int:
 
 def evaluate_run(run_dir: Path) -> tuple[str, dict]:
     metadata = json.loads((run_dir / "metadata.json").read_text())
-    experiment = metadata["experiment"]
     full_labels, classes = load_all_labels(infer_split_path(run_dir, metadata))
+    experiment = metadata["_public_experiment"]
     eval_labels = slice_labels(full_labels, classes)
     results = {}
     for pred_path in sorted(run_dir.glob("*_predictions.json")):

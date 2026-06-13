@@ -10,7 +10,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--splits", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("checkpoints/random_dtd_n3"))
-    parser.add_argument("--experiment", default="dtd_n3_clip_pet")
+    parser.add_argument("--experiment", default="dtd_n3_clip_ssl")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 

@@ -391,7 +391,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--splits", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("checkpoints/vpet_dtd_n3"))
     parser.add_argument("--model-path", type=Path, default=Path("data/downloads/clip-vit-base-patch16"))
-    parser.add_argument("--experiment", default="dtd_n3_clip_pet")
+    parser.add_argument("--experiment", default="dtd_n3_clip_ssl")
     parser.add_argument("--shots", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--teacher-epochs", type=int, default=50)

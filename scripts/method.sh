@@ -22,7 +22,7 @@ rm -f "$run_dir"/*_predictions.json "$run_dir"/metadata.json
 python method/vpet_clip_peft.py \
   --splits "$split_file" \
   --output-dir "$run_dir" \
-  --experiment "dtd_n${shots}_clip_pet" \
+  --experiment "dtd_n${shots}_clip_ssl" \
   --shots "$shots" \
   --teacher-epochs "$teacher_epochs" \
   --student-epochs "$student_epochs" \

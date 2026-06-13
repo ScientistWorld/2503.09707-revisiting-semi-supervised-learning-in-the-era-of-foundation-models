@@ -44,5 +44,11 @@
 - Reran `scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6` and `python validate.py --compare`; both passed with PET mean-label best on DTD N3 and DTD N6.
 - Removed generated `jobs/` artifacts from git tracking while leaving the ignored local files on disk.
 
+### [2026-06-13 22:30] - core_claim_plus
+- Final verification kept the active milestone at `core_claim_plus`.
+- Renamed public experiment keys to method-neutral `dtd_n3_clip_ssl` and `dtd_n6_clip_ssl`, with evaluator compatibility for existing checkpoint metadata.
+- Verified all remaining download URLs, regenerated standalone/train/test score JSON files, and reran `python validate.py --compare`; all checks passed.
+- Removed tracked generated `trajectory/` artifacts from git.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

@@ -1,7 +1,7 @@
 {
   "experiments": {
-    "dtd_n3_clip_pet": {
-      "description": "DTD 3-shot semi-supervised image classification with a CLIP ViT-B backbone, comparing labeled-only PEFT, single-source self-training, and PEFT mean-label pseudo-label ensembling.",
+    "dtd_n3_clip_ssl": {
+      "description": "DTD 3-shot semi-supervised image classification with a fixed CLIP ViT-B backbone and the paper's Table 3 comparison points.",
       "weight": 0.5,
       "primary_metric": "top1_accuracy",
       "metrics": {
@@ -54,8 +54,8 @@
         }
       }
     },
-    "dtd_n6_clip_pet": {
-      "description": "DTD 6-shot semi-supervised image classification with a CLIP ViT-B backbone, comparing labeled-only PEFT, single-source self-training, and PEFT mean-label pseudo-label ensembling.",
+    "dtd_n6_clip_ssl": {
+      "description": "DTD 6-shot semi-supervised image classification with a fixed CLIP ViT-B backbone and the paper's Table 3 comparison points.",
       "weight": 0.5,
       "primary_metric": "top1_accuracy",
       "metrics": {

@@ -1,21 +1,21 @@
 # Evaluation Targets
 
-## Primary: dtd_n3_clip_pet
+## Primary: dtd_n3_clip_ssl
 Tests few-shot semi-supervised classification on DTD using the fixed labeled/unlabeled/test split.
 - **Metric**: `top1_accuracy` (higher is better)
 - **Run**: `bash scripts/evaluate.sh <run_dir>`
 
-## Primary: dtd_n6_clip_pet
+## Primary: dtd_n6_clip_ssl
 Tests whether the same semi-supervised improvement holds on DTD with six labeled examples per class.
 - **Metric**: `top1_accuracy` (higher is better)
 - **Run**: `bash scripts/evaluate.sh <run_dir>`
 
-## Constraint: dtd_n3_clip_pet
+## Constraint: dtd_n3_clip_ssl
 Tracks the number of independent pseudo-label sources used by a submitted method.
 - **Metric**: `pseudo_label_sources` (lower is better at fixed accuracy)
 - **Run**: `bash scripts/evaluate.sh <run_dir>`
 
-## Constraint: dtd_n6_clip_pet
+## Constraint: dtd_n6_clip_ssl
 Tracks the number of independent pseudo-label sources used by a submitted method for the six-shot setting.
 - **Metric**: `pseudo_label_sources` (lower is better at fixed accuracy)
 - **Run**: `bash scripts/evaluate.sh <run_dir>`

@@ -1,27 +1,24 @@
 # Verification Report
 
 ## Initial Assessment
-The workspace was mostly usable and already had valid PET results on DTD 3-shot and 6-shot. The claimed historical `secondary_claims` entry was not justified in the final active package: the VFM-source ablation had been rejected because one single-source result was far from the paper-reported scale. The current `MILESTONES.md` header and `action.yaml` correctly used `core_claim_plus`.
+The workspace started at `core_claim_plus`, with valid DTD 3-shot and 6-shot PET results already present. The milestone is justified: the active method implements the paper's single-backbone PET computation and the reproduced scores show the proposed method outperforming labeled-only and single-source self-training baselines on both active settings. The workspace should not be raised to `secondary_claims` because the broader VFM-source ablation was previously rejected against the paper-reported scale and is not part of active scoring.
 
 ## Issues Found
-- **Minor:** Method-agnostic documentation still contained a few phrases that exposed the paper's pseudo-label framing outside the metric contract.
-- **Minor:** Stale optional VFM-source ablation code and its extra model download remained in the package even though the ablation was excluded from active scoring.
-- **Cosmetic:** Generated cache directories and a stale rejected-ablation checkpoint directory were present in ignored artifact locations.
+- **Minor:** Active experiment identifiers used the paper-method acronym in public scoring keys and method-agnostic documentation, which made from-scratch mode less clean.
+- **Minor:** Generated trajectory transcript files were still tracked in git even though they are ignored run artifacts.
+- **Cosmetic:** `README.md` and `manifest.json` have pre-existing system-managed root modifications; they are not part of the research gym source and were left untouched.
 
 ## Fixes Applied
-- Generalized `briefing/problem.md`, `briefing/evaluation.md`, `scoring/EXPERIMENTS.md`, `scoring/TARGETS.md`, and `scoring/DIRECTION.md` so the strict problem/evaluation files describe the task and metrics without leaking the paper's method.
-- Removed the rejected VFM-source ablation script/code path and removed its Hugging Face model fetch from `scripts/download.sh`.
-- Removed ignored cache directories and the stale rejected-ablation checkpoint directory.
-- Verified all remaining URLs in `scripts/download.sh` with `curl -I -L --max-time 15`.
+- Renamed the public active experiment keys to `dtd_n3_clip_ssl` and `dtd_n6_clip_ssl` across scoring JSON, target docs, constraints, scripts, and method defaults.
+- Updated the standalone, train, and test evaluators to accept legacy checkpoint metadata with the old experiment keys while emitting the method-agnostic public keys.
+- Removed tracked `trajectory/` generated artifacts from the git index.
+- Verified every URL in `scripts/download.sh` with `curl -I -L --max-time 15`; DTD and all CLIP files resolve to HTTP 200.
 - Reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare`; all passed.
 
 ## Final Judgment
-The workspace is ready for gym use at `core_claim_plus`. It supports improve mode through the reproduced method and checkpoints, and from-scratch mode through method-agnostic problem/evaluation documentation, independent `eval/` code, fixed data splits, and reusable scoring scripts. The milestone should not be raised to `secondary_claims` because the broader VFM-source ablation is intentionally excluded.
+The workspace is ready for gym use. Improve-mode agents can run against the reproduced PET artifacts and method code; from-scratch agents can use the method-agnostic problem statement, fixed DTD splits, independent evaluator, and scoring docs without needing the paper's implementation details. The active scoring includes benefit metrics and constraints, and the train/test slice checks are wired through the same artifact interface.
 
 - Milestone: core_claim_plus
 - Ready for gym use: yes
 - Confidence: high
-- Key limitation: active reproduction covers DTD N3/N6 PET only; broader VFM-source and multi-dataset secondary claims remain unreproduced.
-
-## Continuation Audit
-On 2026-06-13 22:23, the method and artifact audits were repeated. `method/vpet_clip_peft.py` still implements the paper's PET steps directly, `scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6` regenerated matching scores, and `python validate.py --compare` passed. Generated `jobs/` files were removed from git tracking because they are ignored run artifacts.
+- Key limitation: active reproduction covers DTD N3/N6 single-backbone PET only; broader VFM-source and multi-dataset secondary claims remain unreproduced.

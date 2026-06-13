@@ -1,7 +1,7 @@
 # Scientist Constraints
 
 ## Model
-For `dtd_n3_clip_pet` and `dtd_n6_clip_pet`, use `openai/clip-vit-base-patch16` as the frozen vision foundation backbone. The paper's claim is about semi-supervised adaptation and pseudo-label use, not about replacing the backbone with a larger or more recent model.
+For `dtd_n3_clip_ssl` and `dtd_n6_clip_ssl`, use `openai/clip-vit-base-patch16` as the frozen vision foundation backbone. The paper's claim is about semi-supervised adaptation and pseudo-label use, not about replacing the backbone with a larger or more recent model.
 
 ## Data
 Use DTD split 1 with exactly N labeled examples per class selected by seed 0 from the official training split, where N is 3 or 6 according to the experiment name. The remaining official training images are unlabeled. Do not add external labeled texture data, and do not use validation or test labels for training.
