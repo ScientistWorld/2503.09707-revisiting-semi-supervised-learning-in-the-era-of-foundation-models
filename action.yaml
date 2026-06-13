@@ -1,6 +1,9 @@
-# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
-milestone: core_claim_plus
-notes: "Validation fixed by removing the inconsistent VFM-source ablation from active scoring after rechecking the paper's 25.27% ViT-B-IN21K reference. The final packaged environment scores the validated PET experiments on DTD N3 and DTD N6, where mean-label PET beats labeled-only PEFT and single-source self-training."
+# This iteration writes files only — do NOT submit compute jobs.
+# Once you set action to 'done', STOP immediately.
+# Do NOT sleep, poll, or wait. The system reads this file
+# only after your turn ends.
+action: pending
+gpus: 0
+test: false
+milestone: secondary_claims
+notes: ""
