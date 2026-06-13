@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: none
-notes: ""
+notes: "GPU smoke job for DTD N3 CLIP PET: extract frozen VFM features, train PEFT teachers, ensemble one-hot pseudo-labels, self-train student, and evaluate."

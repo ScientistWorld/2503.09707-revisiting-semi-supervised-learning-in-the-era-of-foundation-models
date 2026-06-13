@@ -6,9 +6,21 @@
 # Usage:
 #   bash scripts/method.sh
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+shots="${1:-3}"
+epochs="${VPET_EPOCHS:-80}"
+run_dir="checkpoints/vpet_dtd_n${shots}"
+split_file="data/dtd_n${shots}_seed0.json"
+
+python data/dtd_ssl.py --root data/downloads --shots "$shots" --seed 0 --output "$split_file"
+python method/vpet_features.py \
+  --splits "$split_file" \
+  --output-dir "$run_dir" \
+  --shots "$shots" \
+  --teacher-epochs "$epochs" \
+  --student-epochs "$epochs"
+
+bash scripts/evaluate.sh "$run_dir"

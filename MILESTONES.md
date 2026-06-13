@@ -15,7 +15,10 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-06-13 18:55] - none
+- Read the paper and identified V-PET as supervised PEFT teachers, one-hot pseudo-label generation, mean-label ensembling, and one-round self-training.
+- Implemented the initial DTD 3-shot CLIP ViT-B/16 PET reproduction pipeline and evaluator.
+- Downloaded DTD and CLIP ViT-B/16 resources for the first compute job.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped; first method smoke job is being submitted.

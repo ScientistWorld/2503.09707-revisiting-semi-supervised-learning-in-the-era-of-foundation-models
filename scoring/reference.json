@@ -1,0 +1,41 @@
+{
+  "experiments": {
+    "dtd_n3_clip_pet": {
+      "description": "DTD 3-shot semi-supervised image classification with a CLIP ViT-B backbone, comparing labeled-only PEFT, single-source self-training, and PEFT mean-label pseudo-label ensembling.",
+      "weight": 1.0,
+      "primary_metric": "top1_accuracy",
+      "metrics": {
+        "top1_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.0
+        },
+        "pseudo_label_sources": {
+          "higher_is_better": false,
+          "coefficient": -0.1
+        }
+      },
+      "results": {
+        "labeled_only_lora": {
+          "type": "baseline",
+          "top1_accuracy": 57.87,
+          "pseudo_label_sources": 0
+        },
+        "labeled_only_adapter": {
+          "type": "baseline",
+          "top1_accuracy": 61.54,
+          "pseudo_label_sources": 0
+        },
+        "st_lora": {
+          "type": "baseline",
+          "top1_accuracy": 58.94,
+          "pseudo_label_sources": 1
+        },
+        "pet_mean_label": {
+          "type": "proposed",
+          "top1_accuracy": 63.35,
+          "pseudo_label_sources": 2
+        }
+      }
+    }
+  }
+}

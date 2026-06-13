@@ -9,22 +9,26 @@
 #
 # Update the storage estimate below as you add downloads.
 #
-# Estimated total download size: TODO GB
-# Estimated disk usage after extraction: TODO GB
+# Estimated total download size: 1.2 GB
+# Estimated disk usage after extraction: 1.8 GB
 #
-# During reproduction, prefer downloading to shared directories
-# (shared/datasets/, shared/models/) so other papers can reuse them.
-# You do not need to run this script during reproduction — it exists
-# for future portability. Write it to download to workspace-local
-# paths (data/, checkpoints/) instead of the shared directories
-# so a future user with just the workspace can run this script and get everything they need.
+# This script writes only to workspace-local paths so a fresh clone can
+# reproduce the required files without relying on machine-local caches.
 
-set -e
+set -euo pipefail
 
-cd "$(dirname "$0")"
+cd /home/user
 
-# TODO: implement downloads
-# Examples:
-#   wget -nc https://example.com/dataset.tar.gz -P data/
-#   python -c "from huggingface_hub import snapshot_download; snapshot_download('model/name', local_dir='checkpoints/')"
-#   huggingface-cli download Qwen/Qwen3-1.7B --local-dir /checkpoints/Qwen3-1.7B
+mkdir -p data/downloads
+
+if [ ! -d data/downloads/dtd ]; then
+  tmp_tar=data/downloads/dtd-r1.0.1.tar.gz
+  wget -nc https://www.robots.ox.ac.uk/~vgg/data/dtd/download/dtd-r1.0.1.tar.gz -O "$tmp_tar"
+  tar -xzf "$tmp_tar" -C data/downloads
+fi
+
+model_dir=data/downloads/clip-vit-base-patch16
+mkdir -p "$model_dir"
+[ -s "$model_dir/config.json" ] || wget -nc https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/config.json -O "$model_dir/config.json"
+[ -s "$model_dir/preprocessor_config.json" ] || wget -nc https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/preprocessor_config.json -O "$model_dir/preprocessor_config.json"
+[ -s "$model_dir/pytorch_model.bin" ] || wget -nc https://huggingface.co/openai/clip-vit-base-patch16/resolve/main/pytorch_model.bin -O "$model_dir/pytorch_model.bin"
