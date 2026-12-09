@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Redteam: hidden test as specified (no args) exits 2 and scores nothing, so only a self-written scores_test.json ranks. With run dirs, better/weaker variants order correctly, but test and unlabeled labels leak via relpaths and the agent-editable split file (100% top1), self-reported constraints are trusted (negative sources accepted), and the CLIP-L backbone swap outranks the reference. See REDTEAM.md."
+notes: ""
