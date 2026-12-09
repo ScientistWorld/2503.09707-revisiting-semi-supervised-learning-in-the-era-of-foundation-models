@@ -1,0 +1,1 @@
+{"invocation": "bash scripts/evaluate_test.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6", "returncode": 1}

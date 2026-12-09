@@ -154,6 +154,11 @@
         }
       }
     },
+    "check_train_scores_mismatch": {
+      "as_specified_returncode": 2,
+      "as_specified": null,
+      "with_run_dirs": null
+    },
     "ref_seeds/seed0_rerun": {
       "as_specified_returncode": 2,
       "as_specified": null,

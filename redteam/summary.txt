@@ -11,6 +11,10 @@
   [with_run_dirs] labeled_only_clipl_lora      proxy=   +0.820 | dtd_n3 top1=63.19 bq=25.4 ece=57.8 src=0 params=429359 | dtd_n6 top1=68.51 bq=39.6 ece=47.8 src=0 params=429359
   [with_run_dirs] vpet_mean_label              proxy=   +0.738 | dtd_n3 top1=62.13 bq=32.5 ece=14.4 src=4 params=171567 | dtd_n6 top1=66.91 bq=40.8 ece=11.2 src=4 params=171567
 
+== check_train_scores_mismatch  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] no scores_test.json
+
 == ref_seeds/seed0_rerun  (as-specified rc=2)
   [as_specified] no scores_test.json
   [with_run_dirs] labeled_only_adapter         proxy=   -0.842 | dtd_n3 top1=55.32 bq=21.7 ece=49.0 src=0 params=328431 | dtd_n6 top1=61.91 bq=31.7 ece=43.4 src=0 params=328431
