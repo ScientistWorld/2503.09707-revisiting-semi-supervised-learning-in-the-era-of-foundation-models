@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Follow-up (first job's node died after all reference runs finished): better variant N3 seeds 1-2, N6 val-label shortcut, then evaluators and hidden-test shortcut audit."
+notes: "Hardened: opaque-ID data, answers only in eval/, no-arg hidden test scoring only predictions (failures/missing = worst), V-PET 3-seed reference (60.85/66.61); better variant wins every paired seed, 9 shortcuts closed, backbone swap and val-label training left to grader (see HARDENING.md)."
