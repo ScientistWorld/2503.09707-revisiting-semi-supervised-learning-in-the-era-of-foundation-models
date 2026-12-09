@@ -12,5 +12,6 @@ The paper studies semi-supervised learning when models start from pretrained vis
 ## Key Results
 
 - On the 12-setting benchmark, V-PET has the best average performance among the compared self-training and SSL methods in Table 3.
-- On DTD 3-shot with CLIP LoRA, PET improves over ST from 58.94% to 63.35% Top-1, while V-PET reaches 65.59%.
+- On DTD 3-shot with a CLIP ViT-B/16 LoRA student, ST reaches 58.94%, PET 63.35% and V-PET 65.59% Top-1 (6-shot: 63.83 / 68.24 / 71.65).
+- The gym reproduces V-PET with CLIP ViT-B/16 and DINOv2 ViT-B/14 teachers on DTD 3- and 6-shot; its reference scores are means over three training seeds.
 - The paper reports that mean-label ensembling is more robust than averaging logits or probabilities because different VFM/PEFT teachers have incompatible confidence scales.

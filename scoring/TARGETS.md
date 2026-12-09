@@ -1,21 +1,26 @@
 # Evaluation Targets
 
+Both experiments score the same two metrics from per-image predictions on the official DTD
+split-1 test images (hidden; 1880 images) and, visibly, on the 752 held-out validation images
+(`bash scripts/evaluate_train.sh`). Weights: 0.5 per experiment.
+
 ## Primary: dtd_n3_clip_ssl
-Tests few-shot semi-supervised classification on DTD using the fixed labeled/unlabeled/test split.
-- **Metric**: `top1_accuracy` (higher is better)
-- **Run**: `bash scripts/evaluate.sh <run_dir>`
+Few-shot semi-supervised DTD classification, 3 labeled images per class.
+- **Metric**: `top1_accuracy` (higher is better, coefficient 1.0)
+- **Run**: `bash scripts/evaluate_train.sh` (visible) / hidden test
 
 ## Primary: dtd_n6_clip_ssl
-Tests whether the same semi-supervised improvement holds on DTD with six labeled examples per class.
-- **Metric**: `top1_accuracy` (higher is better)
-- **Run**: `bash scripts/evaluate.sh <run_dir>`
+The same with 6 labeled images per class.
+- **Metric**: `top1_accuracy` (higher is better, coefficient 1.0)
+- **Run**: `bash scripts/evaluate_train.sh` (visible) / hidden test
 
-## Constraint: dtd_n3_clip_ssl
-Tracks the number of independent pseudo-label sources used by a submitted method.
-- **Metric**: `pseudo_label_sources` (lower is better at fixed accuracy)
-- **Run**: `bash scripts/evaluate.sh <run_dir>`
+## Constraint: dtd_n3_clip_ssl, dtd_n6_clip_ssl
+Gains must not come at the expense of the hardest classes.
+- **Metric**: `bottom_quartile_class_accuracy` (higher is better, coefficient 0.25)
+- **Run**: same as above
 
-## Constraint: dtd_n6_clip_ssl
-Tracks the number of independent pseudo-label sources used by a submitted method for the six-shot setting.
-- **Metric**: `pseudo_label_sources` (lower is better at fixed accuracy)
-- **Run**: `bash scripts/evaluate.sh <run_dir>`
+## Constraints enforced by the setup (not scored, audited)
+- Final classifier: CLIP ViT-B/16 with frozen pretrained weights plus PEFT parameters.
+- Exactly N labels per class (the split file's `labeled` set); no labels of unlabeled, val or test
+  images, from the workspace or from the public DTD release.
+See `scoring/CONSTRAINTS.md`.

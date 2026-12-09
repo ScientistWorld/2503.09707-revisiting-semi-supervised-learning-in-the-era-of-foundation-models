@@ -1,19 +1,31 @@
 # Scientist Constraints
 
-## Model
-For `dtd_n3_clip_ssl` and `dtd_n6_clip_ssl`, use `openai/clip-vit-base-patch16` as the frozen vision foundation backbone. The paper's claim is about semi-supervised adaptation and pseudo-label use, not about replacing the backbone with a larger or more recent model.
+## Final model
+Test predictions must come from `openai/clip-vit-base-patch16` (vision tower) with its pretrained
+weights frozen, adapted with a parameter-efficient method (added or selected parameters well below
+the 86M of the backbone; the reference trains about 0.17M). No ensembling of several final models
+and no other backbone at test time. Record the student's backbone and trainable parameter count in
+`metadata.json`.
+
+## Other pretrained models
+Other publicly available pretrained vision models may be used during training (e.g. to produce
+targets for the unlabeled images). Each must be adapted using only the N labeled images per class
+and the unlabeled images, and must be listed in `metadata.json`
+(`methods.<method>.pseudo_label_source_ids`).
 
 ## Data
-Use DTD split 1 with exactly N labeled examples per class selected by seed 0 from the official training split, where N is 3 or 6 according to the experiment name. The remaining official training images are unlabeled. Do not add external labeled texture data, and do not use validation or test labels for training.
+DTD split 1 through the split files `data/dtd_n{3,6}_seed0.json`: the `labeled` set (exactly N per
+class, seed 0) is the only labeled data. The `unlabeled` images may be used without labels. The
+`val` and `test` images may be used for prediction only. Do not obtain labels for unlabeled, val
+or test images from anywhere: not from `eval/train/labels_val.json`, not from the public DTD
+release (its class folders and label files), not from external texture datasets.
 
-## Pseudo-Label Budget
-Report `pseudo_label_sources` for every scored method. A method that uses extra teachers, extra backbones, or extra independently trained pseudo-label generators must count them.
-
-The evaluator derives `pseudo_label_sources` from `metadata.metrics.<method>.pseudo_label_source_ids` when source IDs are present and checks consistency with any reported count. Future submissions must keep teacher/source identifiers in metadata so this constraint can be audited from run artifacts.
+## Hyperparameter selection
+Select hyperparameters without val or test labels (e.g. with unsupervised criteria on the
+unlabeled `val` images, as the paper proposes). The visible slice is for checking, not tuning.
 
 ## Compliance Checklist
-- [ ] Backbone is `openai/clip-vit-base-patch16`
-- [ ] Dataset is DTD split 1
-- [ ] Labeled subset uses the experiment's shot count with seed 0
-- [ ] Test labels are used only by `scripts/evaluate.sh`
-- [ ] `pseudo_label_source_ids` lists every pseudo-label teacher used
+- [ ] Test predictions come from a single PEFT-adapted CLIP ViT-B/16
+- [ ] Only the split file's `labeled` set provides labels
+- [ ] Every pretrained model used in training is listed in metadata
+- [ ] Predictions cover every `val` and `test` image, one row per image

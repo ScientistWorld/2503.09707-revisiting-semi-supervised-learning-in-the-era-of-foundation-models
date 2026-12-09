@@ -1,7 +1,12 @@
 # Experiment Overview
 
 ## dtd_n3_clip_ssl
-Tests whether a few-shot semi-supervised classifier can improve DTD texture recognition when only three labeled examples per class are available and the rest of the training split is unlabeled. The experiment measures final test accuracy, hard-class performance, calibration, and resource constraints.
+Few-shot semi-supervised texture recognition with 3 labeled images per class plus the unlabeled
+training pool; the final classifier is a parameter-efficiently adapted CLIP ViT-B/16. Establishes
+whether the unlabeled images add accuracy beyond what the scarce labels alone give, measured as
+top-1 accuracy on the 1880 official DTD test images and as accuracy on the hardest quarter of
+classes.
 
 ## dtd_n6_clip_ssl
-Tests the same DTD texture-recognition problem when six labeled examples per class are available. This checks whether gains from unlabeled data persist when the labeled set is less scarce.
+The same problem with 6 labeled images per class. Checks that the gain from unlabeled data
+persists when labels are less scarce and the labeled-only baseline is stronger.

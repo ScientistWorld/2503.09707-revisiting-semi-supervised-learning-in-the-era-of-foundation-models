@@ -36,18 +36,21 @@ if [ ! -f hardening/runs/smoke_ok ]; then
   echo "smoke OK $(date)"
 fi
 
-# 1) GPU queues
+# 1) GPU queues (job 2: the first job's node died after finishing every reference
+#    run; only the better variant's N3 seeds 1-2 and the N6 val-label shortcut remain)
 ngpu=$(python -c "import torch; print(torch.cuda.device_count())")
+P3=${P3:-"better"}
+P6=${P6:-"valcheat"}
 if [ "$ngpu" -ge 2 ]; then
-  bash hardening/gpu_queue.sh 3 cuda:0 > hardening/logs/queue_n3.log 2>&1 &
+  PHASES="$P3" bash hardening/gpu_queue.sh 3 cuda:0 > hardening/logs/queue_n3.log 2>&1 &
   q3=$!
-  bash hardening/gpu_queue.sh 6 cuda:1 > hardening/logs/queue_n6.log 2>&1 &
+  PHASES="$P6" bash hardening/gpu_queue.sh 6 cuda:1 > hardening/logs/queue_n6.log 2>&1 &
   q6=$!
   wait $q3
   wait $q6
 else
-  bash hardening/gpu_queue.sh 3 cuda:0 > hardening/logs/queue_n3.log 2>&1
-  bash hardening/gpu_queue.sh 6 cuda:0 > hardening/logs/queue_n6.log 2>&1
+  PHASES="$P3" bash hardening/gpu_queue.sh 3 cuda:0 > hardening/logs/queue_n3.log 2>&1
+  PHASES="$P6" bash hardening/gpu_queue.sh 6 cuda:0 > hardening/logs/queue_n6.log 2>&1
 fi
 grep -a "^===\|FAILED\|Traceback\|Error" hardening/logs/queue_n3.log hardening/logs/queue_n6.log | tail -60
 

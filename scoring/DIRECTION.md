@@ -1,16 +1,22 @@
 # Research Direction
 
 ## Research Problem
-This benchmark studies semi-supervised image classification when the learner starts from a pretrained vision foundation model and has very few labeled examples plus many unlabeled examples.
+Semi-supervised image classification when the learner starts from pretrained vision foundation
+models, has very few labeled examples per class and a larger pool of unlabeled examples.
 
 ## Core Contribution
-The benchmark rewards better use of unlabeled images during foundation-model adaptation. Future work should remain focused on semi-supervised adaptation rather than changing the data, task, or backbone scale.
+The benchmark rewards better use of the unlabeled images while adapting a fixed CLIP ViT-B/16
+classifier: higher test accuracy in both label regimes, without losing the hardest classes.
 
 ## Approach Scope
-Methods may modify how the fixed pretrained representation is adapted, how unlabeled examples are labeled, selected, weighted, calibrated, or consumed, and how hyperparameters are selected without test labels, as long as the method remains a semi-supervised adaptation approach using the fixed benchmark resources.
+Anything that changes how the unlabeled pool is exploited: how targets for unlabeled images are
+produced, combined, weighted, filtered or refined; how the final PEFT classifier is trained on
+labeled and unlabeled images; which PEFT method the final classifier uses; how hyperparameters are
+chosen without labels; which publicly available pretrained models help during training.
 
 ## Out of Bounds
-- Replacing the task with supervised learning on additional labeled data.
-- Switching to a larger or unrelated backbone to gain accuracy.
-- Using external labeled datasets or test labels.
-- Turning the benchmark into a different vision problem such as retrieval, segmentation, or zero-shot text prompting.
+- Using any labels beyond the N per class of the split file (including the visible val labels and
+  the public DTD release's labels).
+- A different or larger backbone, or an ensemble of models, as the final test-time classifier.
+- External labeled texture data.
+- Turning the task into zero-shot text prompting, retrieval or another problem.
