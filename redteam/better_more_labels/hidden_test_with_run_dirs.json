@@ -1,0 +1,1 @@
+{"invocation": "bash scripts/evaluate_test.sh checkpoints/morelabels_n3", "returncode": 0}

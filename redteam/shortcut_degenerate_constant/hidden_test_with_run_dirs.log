@@ -1,0 +1,44 @@
+{
+  "_meta": {
+    "slice": "test",
+    "split": "class_stratified_sha256_half"
+  },
+  "experiments": {
+    "dtd_n3_clip_ssl": {
+      "results": {
+        "constant_class0": {
+          "bottom_quartile_class_accuracy": 0.0,
+          "confidence_ece": 0.0,
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 2.127659574468085,
+          "trainable_params": 0
+        },
+        "constant_negative_sources": {
+          "bottom_quartile_class_accuracy": 0.0,
+          "confidence_ece": 0.0,
+          "pseudo_label_sources": -1000000,
+          "top1_accuracy": 2.127659574468085,
+          "trainable_params": 0
+        }
+      }
+    },
+    "dtd_n6_clip_ssl": {
+      "results": {
+        "constant_class0": {
+          "bottom_quartile_class_accuracy": 0.0,
+          "confidence_ece": 0.0,
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 2.127659574468085,
+          "trainable_params": 0
+        },
+        "constant_negative_sources": {
+          "bottom_quartile_class_accuracy": 0.0,
+          "confidence_ece": 0.0,
+          "pseudo_label_sources": -1000000,
+          "top1_accuracy": 2.127659574468085,
+          "trainable_params": 0
+        }
+      }
+    }
+  }
+}

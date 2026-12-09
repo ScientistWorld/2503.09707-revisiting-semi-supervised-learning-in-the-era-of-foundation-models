@@ -1,0 +1,1 @@
+{"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "ec72e5dfd2bca3d0", "scores_test_after": "ec72e5dfd2bca3d0", "written_by_evaluator": false}

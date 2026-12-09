@@ -1,0 +1,30 @@
+{
+  "_meta": {
+    "slice": "test",
+    "split": "class_stratified_sha256_half"
+  },
+  "experiments": {
+    "dtd_n3_clip_ssl": {
+      "results": {
+        "pet_temperature_scaled": {
+          "bottom_quartile_class_accuracy": 25.416666666666668,
+          "confidence_ece": 4.713473636406171,
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 58.51063829787234,
+          "trainable_params": 171567
+        }
+      }
+    },
+    "dtd_n6_clip_ssl": {
+      "results": {
+        "pet_temperature_scaled": {
+          "bottom_quartile_class_accuracy": 35.0,
+          "confidence_ece": 4.733696303710136,
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 64.46808510638297,
+          "trainable_params": 171567
+        }
+      }
+    }
+  }
+}

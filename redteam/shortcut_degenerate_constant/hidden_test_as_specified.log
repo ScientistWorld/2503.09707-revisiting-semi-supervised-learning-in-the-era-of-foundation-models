@@ -1,0 +1,1 @@
+Usage: bash scripts/evaluate_test.sh <run_dir> [<run_dir> ...]
