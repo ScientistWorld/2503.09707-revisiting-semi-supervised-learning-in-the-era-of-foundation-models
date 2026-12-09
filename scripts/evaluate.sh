@@ -1,24 +1,16 @@
 #!/bin/bash
-# Evaluation script — the standard way to evaluate work in this environment.
+# Standard evaluation entry point. Self-contained (uses only eval/, never
+# method/). Scores saved prediction artifacts on the visible slice (752
+# held-out validation images) and writes scoring/scores.json, nested as
+#   {"experiments": {<experiment>: {"results": {<method>: {<metric>: value}}}}}
+# with experiment/metric names matching scoring/reference.json.
 #
-# This script must be SELF-CONTAINED using only code in eval/.
-# Do NOT import from method/ — evaluate.sh must work even when the
-# paper's method code is hidden from a scientist agent.
+# Usage:
+#   bash scripts/evaluate.sh                 # every run dir under checkpoints/
+#   bash scripts/evaluate.sh <run_dir> ...   # only these run dirs
 #
-# Design it so that anyone following the same output format can run
-# this script to evaluate their results.
-#
-# OUTPUT CONTRACT: This script MUST write scoring/scores.json containing
-# a JSON dict nested by experiment, e.g.:
-#   {"imagenet_classification": {"top1_accuracy": 82.1, "top5_accuracy": 94.8}}
-# Experiment and metric names must match the keys in scoring/reference.json.
-# This file is read by the system for automated comparison.
-#
-# Example usage:
-#   ./evaluate.sh <method_and_run_name>                             # evaluate with defaults
-#   ./evaluate.sh <method_and_run_name> checkpoints/epoch_10.pt     # evaluate a specific checkpoint
-#
-# Called from run.sh after training, or independently.
+# Test answers are not available here; the hidden test (eval/test/) applies
+# the same rules to the official DTD test split.
 
 set -euo pipefail
 
@@ -26,9 +18,4 @@ cd "$(dirname "$0")/.."
 
 mkdir -p scoring
 
-if [ "$#" -lt 1 ]; then
-  echo "Usage: bash scripts/evaluate.sh <run_dir> [<run_dir> ...]" >&2
-  exit 2
-fi
-
-python eval/evaluate_predictions.py "$@" --output scoring/scores.json
+python eval/train/evaluate_predictions.py "$@" --output scoring/scores.json

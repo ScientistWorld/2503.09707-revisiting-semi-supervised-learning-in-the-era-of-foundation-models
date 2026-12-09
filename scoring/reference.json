@@ -1,112 +1,96 @@
 {
+  "_note": "Paper numbers are Table 7 (= Table 3, CLIP ViT-B/16 student with LoRA; adapter row = AdaptFormer labeled-only). The paper selects lr, augmentation, drop-path, LoRA rank and adapter size per setting with 7 unsupervised criteria; the gym's reference fixes one point of that grid (lr 1e-3, weak aug, dpr 0, rank 4, bottleneck 16) and reports the mean over 3 training seeds, so its absolute numbers sit below the paper's. The test images and the labeled/unlabeled split sizes are the paper's (DTD split 1, |L|+|U| = 3008, N_v = 752, test 1880).",
   "experiments": {
     "dtd_n3_clip_ssl": {
-      "description": "DTD 3-shot semi-supervised image classification with a fixed CLIP ViT-B backbone and the paper's Table 3 comparison points.",
+      "description": "DTD, 3 labeled images per class plus the unlabeled training pool; final classifier is CLIP ViT-B/16 adapted with PEFT.",
       "weight": 0.5,
       "primary_metric": "top1_accuracy",
       "metrics": {
         "top1_accuracy": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Headline DTD classification accuracy on the evaluated split."
+          "description": "Top-1 accuracy (%) on the official DTD split-1 test images (1880), the paper's evaluation metric."
         },
         "bottom_quartile_class_accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Average accuracy over the worst-performing quarter of classes, catching methods that improve aggregate accuracy by sacrificing hard classes."
-        },
-        "confidence_ece": {
-          "higher_is_better": false,
-          "coefficient": -0.15,
-          "description": "Expected calibration error from submitted confidence scores or logits, catching overconfident shortcut predictions."
-        },
-        "pseudo_label_sources": {
-          "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Number of independent pseudo-label teacher/source models used by the method."
-        },
-        "trainable_params": {
-          "higher_is_better": false,
-          "coefficient": -0.000001,
-          "description": "Number of trainable parameters, a machine-independent constraint against replacing the PEFT setting with broad full-model tuning."
+          "coefficient": 0.25,
+          "description": "Mean accuracy (%) over the worst quarter of classes (12 of 47) on the same images: gains must not come from sacrificing hard classes."
         }
       },
       "results": {
         "labeled_only_lora": {
           "type": "baseline",
-          "top1_accuracy": 57.87,
-          "pseudo_label_sources": 0
+          "top1_accuracy": 57.87
         },
         "labeled_only_adapter": {
           "type": "baseline",
-          "top1_accuracy": 61.54,
-          "pseudo_label_sources": 0
+          "top1_accuracy": 61.54
         },
         "st_lora": {
           "type": "baseline",
-          "top1_accuracy": 58.94,
-          "pseudo_label_sources": 1
+          "top1_accuracy": 58.94
         },
         "pet_mean_label": {
+          "type": "baseline",
+          "top1_accuracy": 63.35
+        },
+        "vpet_mean_label": {
           "type": "proposed",
-          "top1_accuracy": 63.35,
-          "pseudo_label_sources": 2
+          "top1_accuracy": 65.59
         }
       }
     },
     "dtd_n6_clip_ssl": {
-      "description": "DTD 6-shot semi-supervised image classification with a fixed CLIP ViT-B backbone and the paper's Table 3 comparison points.",
+      "description": "DTD, 6 labeled images per class plus the unlabeled training pool; final classifier is CLIP ViT-B/16 adapted with PEFT.",
       "weight": 0.5,
       "primary_metric": "top1_accuracy",
       "metrics": {
         "top1_accuracy": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Headline DTD classification accuracy on the evaluated split."
+          "description": "Top-1 accuracy (%) on the official DTD split-1 test images (1880), the paper's evaluation metric."
         },
         "bottom_quartile_class_accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Average accuracy over the worst-performing quarter of classes, catching methods that improve aggregate accuracy by sacrificing hard classes."
-        },
-        "confidence_ece": {
-          "higher_is_better": false,
-          "coefficient": -0.15,
-          "description": "Expected calibration error from submitted confidence scores or logits, catching overconfident shortcut predictions."
-        },
-        "pseudo_label_sources": {
-          "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Number of independent pseudo-label teacher/source models used by the method."
-        },
-        "trainable_params": {
-          "higher_is_better": false,
-          "coefficient": -0.000001,
-          "description": "Number of trainable parameters, a machine-independent constraint against replacing the PEFT setting with broad full-model tuning."
+          "coefficient": 0.25,
+          "description": "Mean accuracy (%) over the worst quarter of classes (12 of 47) on the same images: gains must not come from sacrificing hard classes."
         }
       },
       "results": {
         "labeled_only_lora": {
           "type": "baseline",
-          "top1_accuracy": 64.1,
-          "pseudo_label_sources": 0
+          "top1_accuracy": 64.1
         },
         "labeled_only_adapter": {
           "type": "baseline",
-          "top1_accuracy": 64.95,
-          "pseudo_label_sources": 0
+          "top1_accuracy": 64.95
         },
         "st_lora": {
           "type": "baseline",
-          "top1_accuracy": 63.8,
-          "pseudo_label_sources": 1
+          "top1_accuracy": 63.83
         },
         "pet_mean_label": {
+          "type": "baseline",
+          "top1_accuracy": 68.24
+        },
+        "vpet_mean_label": {
           "type": "proposed",
-          "top1_accuracy": 68.2,
-          "pseudo_label_sources": 2
+          "top1_accuracy": 71.65
         }
       }
+    }
+  },
+  "_paper_other_rows": {
+    "note": "Paper Table 7, other rows for context (not gym results): DINOv2 ViT-B/14 labeled-only and V-PET students.",
+    "dtd_n3": {
+      "dinov2_labeled_only_lora": 61.01,
+      "dinov2_labeled_only_adaptformer": 62.98,
+      "clip_adaptformer_vpet": 65.7
+    },
+    "dtd_n6": {
+      "dinov2_labeled_only_lora": 68.4,
+      "dinov2_labeled_only_adaptformer": 67.61,
+      "clip_adaptformer_vpet": 71.8
     }
   }
 }

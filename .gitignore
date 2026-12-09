@@ -231,3 +231,10 @@ tmp/
 protocol.md
 *.egg-info
 core.[0-9]*
+
+# hardening / scratch artifacts
+tmp/
+baseline/outputs/
+hardening/sandboxes/
+hardening/runs/
+!hardening/logs/

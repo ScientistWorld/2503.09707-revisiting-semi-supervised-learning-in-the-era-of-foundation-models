@@ -1,28 +1,30 @@
 #!/bin/bash
-# Reproduce the paper's results end-to-end.
-#
-# This script runs inside the compute container and should call
-# scripts/baseline.sh and scripts/method.sh to run baselines and
-# the paper's method, each of which calls scripts/evaluate.sh.
-#
-# Assumes:
-#   - Container is built (environment/container.sif)
-#   - Data and models are downloaded (via scripts/download.sh)
-#   - Working directory is /home/user
-#
-# This is the "gold standard" reproduction — 
-# You do not need to run this, but keep this in good shape
-# so other agents can easily run a full loop of reproduction and get the paper's numbers.
+# Reproduce the gym's reference end to end (inside the compute container,
+# after scripts/download.sh): V-PET and the paper's baselines on DTD N=3 and
+# N=6, training seeds 0, 1, 2, then the visible and hidden evaluations.
+# With two GPUs the two shot settings run in parallel (about 1.5 h on 2 A100s).
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-export VPET_TEACHER_EPOCHS="${VPET_TEACHER_EPOCHS:-50}"
-export VPET_STUDENT_EPOCHS="${VPET_STUDENT_EPOCHS:-30}"
-export VPET_BATCH_SIZE="${VPET_BATCH_SIZE:-32}"
-export VPET_EVAL_BATCH_SIZE="${VPET_EVAL_BATCH_SIZE:-64}"
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+python data/dtd_ssl.py check-pool
+python data/dtd_ssl.py build-cache
 
-bash scripts/method.sh 3
-bash scripts/method.sh 6
-bash scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6
+ngpu=$(python -c "import torch; print(torch.cuda.device_count())")
+if [ "$ngpu" -ge 2 ]; then
+  VPET_DEVICE=cuda:0 bash scripts/method.sh 3 0 1 2 > logs/method_n3.log 2>&1 &
+  p3=$!
+  VPET_DEVICE=cuda:1 bash scripts/method.sh 6 0 1 2 > logs/method_n6.log 2>&1 &
+  p6=$!
+  wait $p3
+  wait $p6
+else
+  bash scripts/method.sh 3 0 1 2
+  bash scripts/method.sh 6 0 1 2
+fi
+
+bash scripts/evaluate.sh
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh

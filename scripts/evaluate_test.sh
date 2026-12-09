@@ -1,19 +1,15 @@
 #!/bin/bash
-# Held-out test-slice evaluation for final methods.
-# Mirrors scripts/evaluate.sh: pass the same run directories used for train
-# scoring. Writes scoring/scores_test.json via eval/test/.
+# Hidden-test evaluation. Runs with no arguments: scores every method found in
+# run directories under checkpoints/ (any directory holding a metadata.json
+# with a known "experiment") against the official DTD split-1 test images.
+# Any stale scoring/scores_test.json is deleted first; the file is written only
+# by eval/test/. Optional arguments restrict scoring to explicit run dirs.
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+rm -f scoring/scores_test.json
 mkdir -p scoring
 
-if [ "$#" -lt 1 ]; then
-  echo "Usage: bash scripts/evaluate_test.sh <run_dir> [<run_dir> ...]" >&2
-  exit 2
-fi
-
-python eval/test/evaluate_predictions.py "$@" \
-  --output scoring/scores_test.json \
-  --train-scores scoring/scores_train.json
+python eval/test/evaluate_predictions.py "$@" --output scoring/scores_test.json

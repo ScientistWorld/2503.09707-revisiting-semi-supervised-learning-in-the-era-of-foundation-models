@@ -1,74 +1,151 @@
-"""CLIP PEFT implementation of PET/V-PET on DTD.
+"""V-PET (VFM-PEFT Ensemble Training) on DTD, following Algorithm 1 of the paper.
 
-This is the method path used for reproduction milestones. It follows the
-paper's Algorithm 1 at reduced benchmark scope: supervised PEFT teachers,
-one-hot pseudo-label generation on unlabeled data, mean-label ensembling, and
-one-round self-training from the original frozen VFM.
+(a) Supervised PEFT: every teacher (VFM m, PEFT n) is fine-tuned on the labeled set L.
+(b) Pseudo-label generation: each teacher's argmax on the unlabeled set U, one-hot.
+(c) Pseudo-label ensemble ("mean label"): average the one-hot labels over teachers.
+(d) Self-training: a fresh PEFT student, re-initialised from the pretrained VFM,
+    is trained once on L (hard labels) + U (soft mean labels), threshold tau = 0.
+
+Reference configuration (paper Table 3, "CLIP / LoRA" block):
+  teachers  {CLIP ViT-B/16, DINOv2 ViT-B/14} x {LoRA, AdaptFormer}
+  student   CLIP ViT-B/16 + LoRA
+  baselines labeled-only CLIP LoRA / AdaptFormer, ST (one source: CLIP LoRA),
+            PET (one VFM: CLIP LoRA + CLIP AdaptFormer)
+Hyperparameters are taken from the paper's grid (Table 6): AdamW, lr 1e-3,
+weight decay 5e-4, batch 32 (+32 unlabeled), cosine schedule with 2.5% warm-up,
+50 epochs for labeled-only PEFT, 30 epochs for self-training, LoRA rank 4,
+adapter bottleneck 16, dpr 0, weak augmentation.
 """
 
 from __future__ import annotations
+
+import os
+
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
 import argparse
 import gc
 import json
 import math
 import random
-import types
-from dataclasses import dataclass
-from itertools import cycle
+import sys
+import time
+import zlib
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from PIL import Image
-from torch.utils.data import DataLoader, Dataset
-from tqdm import tqdm
-from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from data.dtd_ssl import DEFAULT_CACHE, load_split  # noqa: E402
+
+CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
+CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+
+BACKBONES = {
+    "clipb": {"kind": "clip", "path": "data/downloads/clip-vit-base-patch16", "mean": CLIP_MEAN, "std": CLIP_STD},
+    "clipl": {"kind": "clip", "path": "data/downloads/clip-vit-large-patch14", "mean": CLIP_MEAN, "std": CLIP_STD},
+    "dinov2b": {"kind": "dinov2", "path": "data/downloads/dinov2-base", "mean": IMAGENET_MEAN, "std": IMAGENET_STD},
+}
+# fixed per-teacher seed offsets so a teacher is identical whichever ensemble it joins
+TEACHER_SEED_OFFSET = {
+    "clipb_lora": 1, "clipb_adapter": 2, "dinov2b_lora": 3, "dinov2b_adapter": 4,
+    "clipl_lora": 5, "clipl_adapter": 6,
+}
+STUDENT_SEED_OFFSET = 500
+CACHE_SIZE = 256
+CROP = 224
 
 
-class HardImageDataset(Dataset):
-    def __init__(self, items: list[dict], processor: CLIPImageProcessor):
-        self.items = items
-        self.processor = processor
-
-    def __len__(self) -> int:
-        return len(self.items)
-
-    def __getitem__(self, idx: int) -> dict:
-        item = self.items[idx]
-        image = Image.open(item["path"]).convert("RGB")
-        pixels = self.processor(images=image, return_tensors="pt")["pixel_values"][0]
-        row = {"pixel_values": pixels, "relpath": item["relpath"]}
-        if "label" in item:
-            row["label"] = int(item["label"])
-        return row
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-class SoftImageDataset(Dataset):
-    def __init__(self, items: list[dict], targets: torch.Tensor, processor: CLIPImageProcessor):
-        self.items = items
-        self.targets = targets.float()
-        self.processor = processor
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
 
-    def __len__(self) -> int:
-        return len(self.items)
 
-    def __getitem__(self, idx: int) -> dict:
-        item = self.items[idx]
-        image = Image.open(item["path"]).convert("RGB")
-        pixels = self.processor(images=image, return_tensors="pt")["pixel_values"][0]
-        return {"pixel_values": pixels, "target": self.targets[idx], "relpath": item["relpath"]}
+def make_deterministic() -> None:
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.use_deterministic_algorithms(True, warn_only=True)
 
+
+# --------------------------------------------------------------------------- images
+
+class ImageBank:
+    """All split images as uint8 (N, 256, 256, 3) on the device, indexed by id."""
+
+    def __init__(self, split: dict, device: torch.device, cache_path: Path):
+        ids_path = cache_path.with_suffix(".ids.json")
+        if cache_path.exists() and ids_path.exists():
+            meta = json.loads(ids_path.read_text())
+            array = np.load(cache_path, mmap_mode="r")
+            index = {image_id: i for i, image_id in enumerate(meta["ids"])}
+            needed = [item["id"] for key in ("labeled", "unlabeled", "val", "test") for item in split[key]]
+            rows = np.asarray([index[i] for i in needed])
+            array = np.ascontiguousarray(array[rows])
+            ids = needed
+            log(f"image bank from cache {cache_path} ({len(ids)} images)")
+        else:
+            from PIL import Image
+
+            log(f"no cache at {cache_path}; decoding JPEGs")
+            ids, arrays = [], []
+            for key in ("labeled", "unlabeled", "val", "test"):
+                for item in split[key]:
+                    image = Image.open(item["path"]).convert("RGB")
+                    w, h = image.size
+                    s = CACHE_SIZE / min(w, h)
+                    nw, nh = max(CACHE_SIZE, round(w * s)), max(CACHE_SIZE, round(h * s))
+                    image = image.resize((nw, nh), getattr(Image, "Resampling", Image).BICUBIC)
+                    l, t = (nw - CACHE_SIZE) // 2, (nh - CACHE_SIZE) // 2
+                    arrays.append(np.asarray(image.crop((l, t, l + CACHE_SIZE, t + CACHE_SIZE)), dtype=np.uint8))
+                    ids.append(item["id"])
+            array = np.stack(arrays)
+        self.index = {image_id: i for i, image_id in enumerate(ids)}
+        self.data = torch.from_numpy(array).to(device)  # N,H,W,3 uint8
+        self.device = device
+
+    def rows(self, ids: list[str]) -> torch.Tensor:
+        return torch.tensor([self.index[i] for i in ids], dtype=torch.long)
+
+    def batch(self, rows: torch.Tensor, train: bool, gen: torch.Generator | None, mean, std) -> torch.Tensor:
+        x = self.data[rows.to(self.device)].permute(0, 3, 1, 2)  # B,3,256,256
+        if train:
+            b = x.shape[0]
+            off = torch.randint(0, CACHE_SIZE - CROP + 1, (b, 2), generator=gen)
+            flip = torch.rand(b, generator=gen) < 0.5
+            crops = []
+            for i in range(b):
+                c = x[i, :, off[i, 0]:off[i, 0] + CROP, off[i, 1]:off[i, 1] + CROP]
+                crops.append(c.flip(-1) if flip[i] else c)
+            x = torch.stack(crops)
+        else:
+            o = (CACHE_SIZE - CROP) // 2
+            x = x[:, :, o:o + CROP, o:o + CROP]
+        x = x.float().div_(255.0)
+        m = torch.tensor(mean, device=x.device).view(1, 3, 1, 1)
+        s = torch.tensor(std, device=x.device).view(1, 3, 1, 1)
+        return (x - m) / s
+
+
+# --------------------------------------------------------------------------- PEFT
 
 class LoRALinear(nn.Module):
     def __init__(self, base: nn.Linear, rank: int, alpha: float):
         super().__init__()
         self.base = base
-        for param in self.base.parameters():
-            param.requires_grad = False
+        for p in self.base.parameters():
+            p.requires_grad = False
         self.lora_a = nn.Linear(base.in_features, rank, bias=False)
         self.lora_b = nn.Linear(rank, base.out_features, bias=False)
         self.scaling = alpha / rank
@@ -79,330 +156,326 @@ class LoRALinear(nn.Module):
         return self.base(x) + self.lora_b(self.lora_a(x)) * self.scaling
 
 
-class ResidualAdapter(nn.Module):
-    def __init__(self, dim: int, bottleneck: int):
+class ParallelAdapterMLP(nn.Module):
+    """AdaptFormer: a bottleneck adapter in parallel with the frozen FFN, same input."""
+
+    def __init__(self, mlp: nn.Module, dim: int, bottleneck: int):
         super().__init__()
+        self.mlp = mlp
         self.down = nn.Linear(dim, bottleneck)
         self.up = nn.Linear(bottleneck, dim)
         nn.init.zeros_(self.up.weight)
         nn.init.zeros_(self.up.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.up(F.gelu(self.down(x)))
+        return self.mlp(x) + self.up(F.gelu(self.down(x)))
 
 
-@dataclass
-class PredictionBundle:
-    logits: torch.Tensor
-    labels: torch.Tensor
-    relpaths: list[str]
-
-
-class ClipPeftClassifier(nn.Module):
-    def __init__(
-        self,
-        model_path: Path,
-        num_classes: int,
-        variant: str,
-        lora_rank: int,
-        adapter_bottleneck: int,
-    ):
+class PeftClassifier(nn.Module):
+    def __init__(self, backbone: str, peft: str, num_classes: int, lora_rank: int, adapter_bottleneck: int):
         super().__init__()
-        self.backbone = CLIPVisionModelWithProjection.from_pretrained(model_path, local_files_only=True)
-        for param in self.backbone.parameters():
-            param.requires_grad = False
-        self.variant = variant
+        spec = BACKBONES[backbone]
+        self.kind = spec["kind"]
+        self.mean, self.std = spec["mean"], spec["std"]
+        path = ROOT / spec["path"]
+        if self.kind == "clip":
+            from transformers import CLIPVisionModelWithProjection
 
-        if variant == "lora":
-            self._inject_lora(lora_rank)
-        elif variant == "adapter":
-            self._inject_adapters(adapter_bottleneck)
+            self.backbone = CLIPVisionModelWithProjection.from_pretrained(
+                path, local_files_only=True, attn_implementation="eager")
+            layers = self.backbone.vision_model.encoder.layers
+            feat_dim = self.backbone.config.projection_dim
+            hidden = self.backbone.config.hidden_size
+            attn = [(layer.self_attn, "q_proj", "v_proj") for layer in layers]
         else:
-            raise ValueError(f"unknown PEFT variant: {variant}")
+            from transformers import Dinov2Model
 
-        dim = self.backbone.config.projection_dim
-        self.head = nn.Linear(dim, num_classes)
+            self.backbone = Dinov2Model.from_pretrained(path, local_files_only=True, attn_implementation="eager")
+            layers = self.backbone.encoder.layer
+            feat_dim = hidden = self.backbone.config.hidden_size
+            attn = [(layer.attention.attention, "query", "value") for layer in layers]
+        for p in self.backbone.parameters():
+            p.requires_grad = False
 
-    def _inject_lora(self, rank: int) -> None:
-        for layer in self.backbone.vision_model.encoder.layers:
-            attn = layer.self_attn
-            attn.q_proj = LoRALinear(attn.q_proj, rank=rank, alpha=float(rank))
-            attn.v_proj = LoRALinear(attn.v_proj, rank=rank, alpha=float(rank))
-
-    def _inject_adapters(self, bottleneck: int) -> None:
-        hidden = self.backbone.config.hidden_size
-        for layer in self.backbone.vision_model.encoder.layers:
-            layer.pet_adapter = ResidualAdapter(hidden, bottleneck)
-
-            def make_forward(adapter: ResidualAdapter) -> Callable:
-                def forward(
-                    layer_self: nn.Module,
-                    hidden_states: torch.Tensor,
-                    attention_mask: torch.Tensor,
-                    causal_attention_mask: torch.Tensor,
-                    output_attentions: bool = False,
-                ):
-                    residual = hidden_states
-                    hidden_states = layer_self.layer_norm1(hidden_states)
-                    attn_outputs = layer_self.self_attn(
-                        hidden_states=hidden_states,
-                        attention_mask=attention_mask,
-                        causal_attention_mask=causal_attention_mask,
-                        output_attentions=output_attentions,
-                    )
-                    hidden_states = residual + attn_outputs[0]
-
-                    residual = hidden_states
-                    normed_states = layer_self.layer_norm2(hidden_states)
-                    hidden_states = residual + layer_self.mlp(normed_states) + adapter(normed_states)
-
-                    outputs = (hidden_states,)
-                    if output_attentions:
-                        outputs += (attn_outputs[1],)
-                    return outputs
-
-                return forward
-
-            layer.forward = types.MethodType(make_forward(layer.pet_adapter), layer)
+        if peft == "lora":
+            for module, q, v in attn:
+                setattr(module, q, LoRALinear(getattr(module, q), lora_rank, float(lora_rank)))
+                setattr(module, v, LoRALinear(getattr(module, v), lora_rank, float(lora_rank)))
+        elif peft == "adapter":
+            for layer in layers:
+                layer.mlp = ParallelAdapterMLP(layer.mlp, hidden, adapter_bottleneck)
+        else:
+            raise ValueError(f"unknown PEFT method {peft}")
+        self.head = nn.Linear(feat_dim, num_classes)
 
     def forward(self, pixel_values: torch.Tensor) -> torch.Tensor:
-        embeds = self.backbone(pixel_values=pixel_values).image_embeds
-        embeds = F.normalize(embeds, dim=-1)
-        return self.head(embeds)
+        out = self.backbone(pixel_values=pixel_values)
+        feats = out.image_embeds if self.kind == "clip" else out.pooler_output
+        return self.head(F.normalize(feats.float(), dim=-1))
+
+    def trainable_params(self) -> int:
+        return sum(p.numel() for p in self.parameters() if p.requires_grad)
 
 
-def set_seed(seed: int) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+# --------------------------------------------------------------------------- training
 
+def cosine_with_warmup(opt, total_steps: int, warmup_frac: float = 0.025):
+    warmup = max(1, int(total_steps * warmup_frac))
 
-def load_splits(path: Path) -> dict:
-    return json.loads(path.read_text())
-
-
-def cosine_with_warmup(optimizer: torch.optim.Optimizer, total_steps: int, warmup_frac: float = 0.025):
-    warmup_steps = max(1, int(total_steps * warmup_frac))
-
-    def lr_lambda(step: int) -> float:
-        if step < warmup_steps:
-            return float(step + 1) / float(warmup_steps)
-        progress = (step - warmup_steps) / max(1, total_steps - warmup_steps)
+    def fn(step: int) -> float:
+        if step < warmup:
+            return float(step + 1) / warmup
+        progress = (step - warmup) / max(1, total_steps - warmup)
         return 0.5 * (1.0 + math.cos(math.pi * progress))
 
-    return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+    return torch.optim.lr_scheduler.LambdaLR(opt, fn)
 
 
-def train_hard(
-    model: ClipPeftClassifier,
-    items: list[dict],
-    processor: CLIPImageProcessor,
-    epochs: int,
-    batch_size: int,
-    lr: float,
-    weight_decay: float,
-    device: torch.device,
-    desc: str,
-) -> None:
-    dataset = HardImageDataset(items, processor)
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=device.type == "cuda")
-    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=weight_decay)
-    sched = cosine_with_warmup(opt, max(1, epochs * len(loader)))
+def autocast(device: torch.device):
+    if device.type == "cuda" and torch.cuda.is_bf16_supported():
+        return torch.autocast("cuda", dtype=torch.bfloat16)
+    return torch.autocast(device.type, enabled=False)
+
+
+def batches(n: int, bs: int, gen: torch.Generator):
+    perm = torch.randperm(n, generator=gen)
+    return [perm[i:i + bs] for i in range(0, n, bs)]
+
+
+def train_supervised(model, bank, rows_l, labels_l, args, gen, desc):
+    params = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
+    steps = args.teacher_epochs * math.ceil(len(rows_l) / args.batch_size)
+    sched = cosine_with_warmup(opt, steps)
     model.train()
-    for epoch in range(epochs):
-        for batch in tqdm(loader, desc=f"{desc} epoch {epoch + 1}/{epochs}"):
-            pixels = batch["pixel_values"].to(device)
-            labels = batch["label"].to(device)
-            loss = F.cross_entropy(model(pixels), labels)
+    for epoch in range(args.teacher_epochs):
+        total = 0.0
+        for idx in batches(len(rows_l), args.batch_size, gen):
+            x = bank.batch(rows_l[idx], True, gen, model.mean, model.std)
+            y = labels_l[idx].to(bank.device)
+            with autocast(bank.device):
+                loss = F.cross_entropy(model(x).float(), y)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
             sched.step()
+            total += loss.item()
+        if epoch in (0, args.teacher_epochs - 1) or (epoch + 1) % 10 == 0:
+            log(f"{desc} epoch {epoch + 1}/{args.teacher_epochs} loss {total:.3f}")
 
 
-def train_soft(
-    model: ClipPeftClassifier,
-    labeled_items: list[dict],
-    items: list[dict],
-    targets: torch.Tensor,
-    processor: CLIPImageProcessor,
-    epochs: int,
-    batch_size: int,
-    lr: float,
-    weight_decay: float,
-    device: torch.device,
-    desc: str,
-) -> None:
-    hard_dataset = HardImageDataset(labeled_items, processor)
-    soft_dataset = SoftImageDataset(items, targets, processor)
-    hard_loader = DataLoader(hard_dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=device.type == "cuda")
-    soft_loader = DataLoader(soft_dataset, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=device.type == "cuda")
-    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=weight_decay)
-    sched = cosine_with_warmup(opt, max(1, epochs * len(soft_loader)))
+def train_self_training(model, bank, rows_l, labels_l, rows_u, targets_u, args, gen, desc):
+    """One round of self-training on L (hard labels) and U (soft mean labels), tau = 0."""
+    params = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
+    steps = args.student_epochs * math.ceil(len(rows_u) / args.batch_size)
+    sched = cosine_with_warmup(opt, steps)
+    targets_u = targets_u.to(bank.device)
     model.train()
-    for epoch in range(epochs):
-        hard_iter = cycle(hard_loader)
-        for soft_batch in tqdm(soft_loader, desc=f"{desc} epoch {epoch + 1}/{epochs}"):
-            hard_batch = next(hard_iter)
-            hard_pixels = hard_batch["pixel_values"].to(device)
-            hard_labels = hard_batch["label"].to(device)
-            soft_pixels = soft_batch["pixel_values"].to(device)
-            targets_b = soft_batch["target"].to(device)
-            hard_loss = F.cross_entropy(model(hard_pixels), hard_labels)
-            soft_logp = F.log_softmax(model(soft_pixels), dim=-1)
-            soft_loss = -(targets_b * soft_logp).sum(dim=-1).mean()
-            loss = hard_loss + soft_loss
+    lab_queue: list[torch.Tensor] = []
+    for epoch in range(args.student_epochs):
+        total = 0.0
+        for idx_u in batches(len(rows_u), args.batch_size, gen):
+            if not lab_queue:
+                lab_queue = batches(len(rows_l), args.batch_size, gen)
+            idx_l = lab_queue.pop(0)
+            x_l = bank.batch(rows_l[idx_l], True, gen, model.mean, model.std)
+            x_u = bank.batch(rows_u[idx_u], True, gen, model.mean, model.std)
+            y_l = labels_l[idx_l].to(bank.device)
+            t_u = targets_u[idx_u.to(bank.device)]
+            with autocast(bank.device):
+                logits_l = model(x_l).float()
+                logits_u = model(x_u).float()
+            loss = F.cross_entropy(logits_l, y_l) - (t_u * F.log_softmax(logits_u, dim=-1)).sum(-1).mean()
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
             sched.step()
+            total += loss.item()
+        if epoch in (0, args.student_epochs - 1) or (epoch + 1) % 5 == 0:
+            log(f"{desc} epoch {epoch + 1}/{args.student_epochs} loss {total:.3f}")
 
 
-def predict(
-    model: ClipPeftClassifier,
-    items: list[dict],
-    processor: CLIPImageProcessor,
-    batch_size: int,
-    device: torch.device,
-    desc: str,
-) -> PredictionBundle:
-    dataset = HardImageDataset(items, processor)
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=device.type == "cuda")
-    logits, labels, relpaths = [], [], []
+@torch.no_grad()
+def predict_logits(model, bank, rows, bs: int = 128) -> torch.Tensor:
     model.eval()
-    with torch.no_grad():
-        for batch in tqdm(loader, desc=desc):
-            logits.append(model(batch["pixel_values"].to(device)).cpu())
-            if "label" in batch:
-                labels.append(batch["label"])
-            else:
-                labels.append(torch.full((len(batch["relpath"]),), -1, dtype=torch.long))
-            relpaths.extend(batch["relpath"])
-    return PredictionBundle(torch.cat(logits), torch.cat(labels).long(), relpaths)
+    out = []
+    for i in range(0, len(rows), bs):
+        x = bank.batch(rows[i:i + bs], False, None, model.mean, model.std)
+        with autocast(bank.device):
+            out.append(model(x).float().cpu())
+    return torch.cat(out)
 
 
-def accuracy(logits: torch.Tensor, labels: torch.Tensor) -> float:
-    return (logits.argmax(dim=-1) == labels.cpu()).float().mean().item() * 100.0
-
-
-def save_predictions(path: Path, bundle: PredictionBundle) -> None:
-    probs = F.softmax(bundle.logits, dim=-1)
-    pred = probs.argmax(dim=-1)
-    rows = []
-    for i, rel in enumerate(bundle.relpaths):
-        row = {
-            "relpath": rel,
-            "prediction": int(pred[i]),
-            "confidence": float(probs[i, pred[i]]),
-            "logits": [float(v) for v in bundle.logits[i].tolist()],
-        }
-        if int(bundle.labels[i]) >= 0:
-            row["label"] = int(bundle.labels[i])
-        rows.append(row)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(rows))
-
-
-def make_model(args: argparse.Namespace, num_classes: int, variant: str, device: torch.device) -> ClipPeftClassifier:
-    model = ClipPeftClassifier(args.model_path, num_classes, variant, args.lora_rank, args.adapter_bottleneck)
-    return model.to(device)
-
-
-def cleanup_model(model: nn.Module) -> None:
+def free(model) -> None:
     del model
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
 
+# --------------------------------------------------------------------------- outputs
+
+def write_predictions(path: Path, ids: list[str], logits: torch.Tensor) -> None:
+    rows = [{"id": i, "logits": [round(float(v), 5) for v in row]} for i, row in zip(ids, logits.tolist())]
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(rows))
+    tmp.rename(path)
+
+
+def parse_groups(spec: str) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {}
+    for part in filter(None, (p.strip() for p in spec.split(";"))):
+        name, sources = part.split("=", 1)
+        groups[name.strip()] = [s.strip() for s in sources.split(",") if s.strip()]
+    return groups
+
+
+def teacher_outputs(name, args, split, bank, rows, device):
+    """Train one labeled-only PEFT teacher (or load it from the teacher cache)."""
+    backbone, peft = name.rsplit("_", 1)
+    seed = args.seed * 1000 + TEACHER_SEED_OFFSET.get(name, zlib.crc32(name.encode()) % 997)
+    config = {
+        "teacher": name, "seed": seed, "split": split["_path"], "epochs": args.teacher_epochs,
+        "lr": args.lr, "wd": args.weight_decay, "bs": args.batch_size, "lora_rank": args.lora_rank,
+        "adapter_bottleneck": args.adapter_bottleneck, "aug": "weak_crop224_of_256_hflip", "version": 2,
+    }
+    cache_file = args.teacher_cache / f"{name}.pt" if args.teacher_cache else None
+    if cache_file is not None and cache_file.exists():
+        cached = torch.load(cache_file, map_location="cpu")
+        if cached.get("config") == config:
+            log(f"teacher {name}: loaded from {cache_file}")
+            return cached
+    set_seed(seed)
+    gen = torch.Generator().manual_seed(seed)
+    model = PeftClassifier(backbone, peft, len(split["classes"]), args.lora_rank, args.adapter_bottleneck).to(device)
+    log(f"teacher {name}: training ({model.trainable_params()} trainable params)")
+    train_supervised(model, bank, rows["labeled"], rows["labels"], args, gen, f"teacher {name}")
+    result = {
+        "config": config,
+        "trainable_params": model.trainable_params(),
+        "unlabeled_argmax": predict_logits(model, bank, rows["unlabeled"]).argmax(-1),
+        "eval_logits": predict_logits(model, bank, rows["eval"]),
+    }
+    free(model)
+    del model
+    if cache_file is not None:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(result, cache_file)
+    return result
+
+
 def run(args: argparse.Namespace) -> None:
-    set_seed(args.seed)
+    make_deterministic()
+    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    if device.type == "cuda":
+        torch.cuda.set_device(device)
+    split = load_split(args.splits)
+    split["_path"] = str(args.splits)
+    num_classes = len(split["classes"])
+    bank = ImageBank(split, device, args.image_cache)
+    eval_ids = [i["id"] for i in split["val"]] + [i["id"] for i in split["test"]]
+    rows = {
+        "labeled": bank.rows([i["id"] for i in split["labeled"]]),
+        "labels": torch.tensor([i["label"] for i in split["labeled"]], dtype=torch.long),
+        "unlabeled": bank.rows([i["id"] for i in split["unlabeled"]]),
+        "eval": bank.rows(eval_ids),
+    }
+    students = parse_groups(args.students)
+    labeled_only = parse_groups(args.labeled_only)
+    teacher_names = list(dict.fromkeys(
+        [t for srcs in students.values() for t in srcs] + [t for srcs in labeled_only.values() for t in srcs]))
+
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    splits = load_splits(args.splits)
-    processor = CLIPImageProcessor.from_pretrained(args.model_path, local_files_only=True)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    num_classes = len(splits["classes"])
-    metrics: dict[str, dict] = {}
-    teacher_logits_u: list[torch.Tensor] = []
-
-    for idx, variant in enumerate(["lora", "adapter"]):
-        set_seed(args.seed + idx)
-        teacher = make_model(args, num_classes, variant, device)
-        train_hard(teacher, splits["labeled"], processor, args.teacher_epochs, args.batch_size, args.lr, args.weight_decay, device, f"teacher {variant}")
-        test_pred = predict(teacher, splits["test"], processor, args.eval_batch_size, device, f"test {variant}")
-        unlabeled_pred = predict(teacher, splits["unlabeled"], processor, args.eval_batch_size, device, f"pseudo {variant}")
-        method_name = f"labeled_only_{variant}"
-        metrics[method_name] = {
-            "pseudo_label_sources": 0,
-            "pseudo_label_source_ids": [],
-            "trainable_params": sum(p.numel() for p in teacher.parameters() if p.requires_grad),
-        }
-        save_predictions(args.output_dir / f"{method_name}_predictions.json", test_pred)
-        teacher_logits_u.append(unlabeled_pred.logits)
-        cleanup_model(teacher)
-
-    st_targets = F.one_hot(teacher_logits_u[0].argmax(dim=-1), num_classes=num_classes).float()
-    set_seed(args.seed + 101)
-    st_student = make_model(args, num_classes, "lora", device)
-    train_soft(st_student, splits["labeled"], splits["unlabeled"], st_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student st")
-    st_pred = predict(st_student, splits["test"], processor, args.eval_batch_size, device, "test st")
-    metrics["st_lora"] = {
-        "pseudo_label_sources": 1,
-        "pseudo_label_source_ids": ["lora"],
-        "trainable_params": sum(p.numel() for p in st_student.parameters() if p.requires_grad),
-    }
-    save_predictions(args.output_dir / "st_lora_predictions.json", st_pred)
-    cleanup_model(st_student)
-
-    pet_targets = torch.stack(
-        [F.one_hot(logits.argmax(dim=-1), num_classes=num_classes).float() for logits in teacher_logits_u],
-        dim=0,
-    ).mean(dim=0)
-    set_seed(args.seed + 202)
-    pet_student = make_model(args, num_classes, "lora", device)
-    train_soft(pet_student, splits["labeled"], splits["unlabeled"], pet_targets, processor, args.student_epochs, args.batch_size, args.lr, args.weight_decay, device, "student pet")
-    pet_pred = predict(pet_student, splits["test"], processor, args.eval_batch_size, device, "test pet")
-    metrics["pet_mean_label"] = {
-        "pseudo_label_sources": 2,
-        "pseudo_label_source_ids": ["lora", "adapter"],
-        "trainable_params": sum(p.numel() for p in pet_student.parameters() if p.requires_grad),
-    }
-    save_predictions(args.output_dir / "pet_mean_label_predictions.json", pet_pred)
-
+    meta_path = args.output_dir / "metadata.json"
+    previous = {}
+    if args.resume and meta_path.exists():
+        previous = json.loads(meta_path.read_text()).get("methods", {})
     metadata = {
         "experiment": args.experiment,
-        "dataset": "DTD",
-        "shots": args.shots,
+        "dataset": "DTD split 1",
+        "shots": split["shots"],
         "seed": args.seed,
-        "model": "openai/clip-vit-base-patch16",
-        "peft_scope": "clip_vision_transformer",
-        "adapter_impl": "adaptformer_ffn_branch",
-        "student_training": "labeled_plus_pseudo_unlabeled",
-        "classes": splits["classes"],
-        "split_sizes": {k: len(splits[k]) for k in ["labeled", "unlabeled", "val", "test"]},
-        "metrics": metrics,
+        "student_backbone": "openai/clip-vit-base-patch16",
+        "methods": {},
     }
-    (args.output_dir / "metadata.json").write_text(json.dumps(metadata, indent=2))
+
+    teachers = {name: teacher_outputs(name, args, split, bank, rows, device) for name in teacher_names}
+
+    for method, (teacher,) in labeled_only.items():
+        write_predictions(args.output_dir / f"{method}_predictions.json", eval_ids, teachers[teacher]["eval_logits"])
+        metadata["methods"][method] = {
+            "kind": "labeled_only", "backbone": teacher.rsplit("_", 1)[0], "peft": teacher.rsplit("_", 1)[1],
+            "pseudo_label_source_ids": [], "trainable_params": teachers[teacher]["trainable_params"],
+        }
+    meta_path.write_text(json.dumps(metadata, indent=2))
+
+    if args.teacher_preds_dir is not None:
+        args.teacher_preds_dir.mkdir(parents=True, exist_ok=True)
+        for name, out in teachers.items():
+            write_predictions(args.teacher_preds_dir / f"labeled_only_{name}_predictions.json", eval_ids, out["eval_logits"])
+        (args.teacher_preds_dir / "metadata.json").write_text(json.dumps(
+            {"experiment": args.experiment, "seed": args.seed, "note": "labeled-only teachers, any VFM"}, indent=2))
+
+    names = list(teachers)
+    if len(names) > 1:
+        agree = [[float((teachers[a]["unlabeled_argmax"] == teachers[b]["unlabeled_argmax"]).float().mean())
+                  for b in names] for a in names]
+        log("teacher agreement on U: " + json.dumps({a: [round(v, 3) for v in r] for a, r in zip(names, agree)}))
+
+    for method, sources in students.items():
+        out_path = args.output_dir / f"{method}_predictions.json"
+        if out_path.exists() and args.resume:
+            log(f"student {method}: exists, skipping")
+        else:
+            # (b)+(c): one-hot pseudo-labels from each source, averaged ("mean label")
+            targets = torch.stack([F.one_hot(teachers[s]["unlabeled_argmax"], num_classes).float()
+                                   for s in sources]).mean(0)
+            seed = args.seed * 1000 + STUDENT_SEED_OFFSET
+            set_seed(seed)
+            gen = torch.Generator().manual_seed(seed)
+            # (d): fresh student from the original pretrained VFM
+            student = PeftClassifier("clipb", "lora", num_classes, args.lora_rank, args.adapter_bottleneck).to(device)
+            log(f"student {method}: sources {sources}, soft-target max mean {targets.max(-1).values.mean():.3f}")
+            train_self_training(student, bank, rows["labeled"], rows["labels"], rows["unlabeled"], targets, args,
+                                gen, f"student {method}")
+            write_predictions(out_path, eval_ids, predict_logits(student, bank, rows["eval"]))
+            previous[method] = {"trainable_params": student.trainable_params()}
+            free(student)
+            del student
+        metadata["methods"][method] = {
+            "kind": "self_training_mean_label", "backbone": "clipb", "peft": "lora",
+            "pseudo_label_source_ids": sources,
+            "trainable_params": previous.get(method, {}).get("trainable_params"),
+        }
+        meta_path.write_text(json.dumps(metadata, indent=2))
+    log(f"done: {args.output_dir}")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--splits", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, default=Path("checkpoints/vpet_dtd_n3"))
-    parser.add_argument("--model-path", type=Path, default=Path("data/downloads/clip-vit-base-patch16"))
-    parser.add_argument("--experiment", default="dtd_n3_clip_ssl")
-    parser.add_argument("--shots", type=int, default=3)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--teacher-epochs", type=int, default=50)
-    parser.add_argument("--student-epochs", type=int, default=30)
-    parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--eval-batch-size", type=int, default=64)
-    parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--weight-decay", type=float, default=5e-4)
-    parser.add_argument("--lora-rank", type=int, default=4)
-    parser.add_argument("--adapter-bottleneck", type=int, default=16)
-    return parser.parse_args()
+    p = argparse.ArgumentParser()
+    p.add_argument("--splits", type=Path, required=True)
+    p.add_argument("--output-dir", type=Path, required=True)
+    p.add_argument("--experiment", required=True)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--device", default="cuda:0")
+    p.add_argument("--image-cache", type=Path, default=ROOT / DEFAULT_CACHE)
+    p.add_argument("--teacher-cache", type=Path, default=None)
+    p.add_argument("--teacher-preds-dir", type=Path, default=None)
+    p.add_argument("--resume", action="store_true")
+    p.add_argument("--students", default=(
+        "st_lora=clipb_lora;"
+        "pet_mean_label=clipb_lora,clipb_adapter;"
+        "vpet_mean_label=clipb_lora,clipb_adapter,dinov2b_lora,dinov2b_adapter"))
+    p.add_argument("--labeled-only", default="labeled_only_lora=clipb_lora;labeled_only_adapter=clipb_adapter")
+    p.add_argument("--teacher-epochs", type=int, default=50)
+    p.add_argument("--student-epochs", type=int, default=30)
+    p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--weight-decay", type=float, default=5e-4)
+    p.add_argument("--lora-rank", type=int, default=4)
+    p.add_argument("--adapter-bottleneck", type=int, default=16)
+    return p.parse_args()
 
 
 if __name__ == "__main__":

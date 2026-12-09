@@ -1,96 +1,139 @@
-"""DTD few-shot semi-supervised split utilities.
+"""DTD semi-supervised data utilities (method-agnostic, label-free).
 
-The paper evaluates DTD under VTAB-style few-shot SSL settings.  This module
-keeps data handling method-agnostic: it exposes labeled, unlabeled, validation,
-and test image paths without importing the reproduction method.
+The public split files `data/dtd_n{3,6}_seed0.json` list images by opaque ID
+only. Labels are given for the labeled subset and nothing else: the unlabeled
+pool, the held-out unlabeled validation pool and the test images carry no
+class information (no class folders, no relpaths, IDs sorted so list order
+carries no class information either).
+
+Subcommands
+-----------
+prepare-pool  Copy every image of the extracted DTD release into
+              `data/downloads/dtd_pool/<id>.jpg` (used by scripts/download.sh).
+build-cache   Decode every pool image once into a uint8 array
+              (N, S, S, 3): shortest side resized to S with bicubic filtering,
+              then center-cropped to S x S. Methods may use it or read JPEGs.
+
+Split file format
+-----------------
+{
+  "dataset": "DTD split 1", "shots": N, "split_seed": 0,
+  "image_dir": "data/downloads/dtd_pool",
+  "classes": [47 class names, index = label],
+  "labeled":   [{"id": "...", "label": int}, ...],   # N per class
+  "unlabeled": [{"id": "..."}, ...],                 # unlabeled training pool
+  "val":       [{"id": "..."}, ...],                 # 16/class held out (unlabeled for
+                                                     #  the method; scored as the visible slice)
+  "test":      [{"id": "..."}, ...]                  # official DTD split-1 test images
+}
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import random
-from dataclasses import asdict, dataclass
+import shutil
 from pathlib import Path
 
-
-@dataclass(frozen=True)
-class DtdSplits:
-    classes: list[str]
-    labeled: list[dict]
-    unlabeled: list[dict]
-    val: list[dict]
-    test: list[dict]
+POOL_SALT = "dtd-ssl-pool-v1"
+DEFAULT_POOL = Path("data/downloads/dtd_pool")
+DEFAULT_CACHE = Path("data/downloads/dtd_pool_cache256.npy")
 
 
-def _read_split_file(path: Path) -> list[tuple[str, str]]:
-    rows: list[tuple[str, str]] = []
-    for line in path.read_text().splitlines():
-        rel = line.strip()
-        if not rel:
-            continue
-        cls = rel.split("/", 1)[0]
-        rows.append((rel, cls))
-    return rows
+def pool_id(relpath: str) -> str:
+    """Opaque, deterministic image ID for a DTD release image."""
+    return hashlib.sha256(f"{POOL_SALT}\0{relpath}".encode("utf-8")).hexdigest()[:16]
 
 
-def build_dtd_splits(root: Path, shots: int, seed: int = 0, split_id: int = 1) -> DtdSplits:
-    dtd_root = root / "dtd"
-    labels_root = dtd_root / "labels"
+def load_split(path: Path | str) -> dict:
+    split = json.loads(Path(path).read_text())
+    image_dir = Path(split.get("image_dir", str(DEFAULT_POOL)))
+    for key in ("labeled", "unlabeled", "val", "test"):
+        for item in split[key]:
+            item["path"] = str(image_dir / f"{item['id']}.jpg")
+    return split
+
+
+def prepare_pool(dtd_root: Path, out_dir: Path) -> int:
+    """Copy <dtd_root>/images/<class>/<file>.jpg to <out_dir>/<pool_id>.jpg."""
     image_root = dtd_root / "images"
-    official_train_rows = _read_split_file(labels_root / f"train{split_id}.txt")
-    official_val_rows = _read_split_file(labels_root / f"val{split_id}.txt")
-    test_rows = _read_split_file(labels_root / f"test{split_id}.txt")
-    classes = sorted({cls for _, cls in official_train_rows + official_val_rows + test_rows})
-    class_to_id = {cls: idx for idx, cls in enumerate(classes)}
+    if not image_root.is_dir():
+        raise FileNotFoundError(f"{image_root} not found")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for class_dir in sorted(p for p in image_root.iterdir() if p.is_dir()):
+        for image in sorted(class_dir.glob("*.jpg")):
+            rel = f"{class_dir.name}/{image.name}"
+            dest = out_dir / f"{pool_id(rel)}.jpg"
+            if not dest.exists():
+                shutil.copyfile(image, dest)
+            count += 1
+    return count
 
-    rng = random.Random(seed)
-    by_class: dict[str, list[str]] = {cls: [] for cls in classes}
-    for rel, cls in official_train_rows + official_val_rows:
-        by_class[cls].append(rel)
 
-    labeled_rel: set[str] = set()
-    val_rel: set[str] = set()
-    train_rows: list[tuple[str, str]] = []
-    for cls, rels in by_class.items():
-        rels = sorted(rels)
-        rng.shuffle(rels)
-        if len(rels) < 16 + shots:
-            raise ValueError(f"class {cls} has only {len(rels)} train examples, need {shots}")
-        val_rel.update(rels[:16])
-        train_rels = rels[16:]
-        labeled_rel.update(train_rels[:shots])
-        train_rows.extend((rel, cls) for rel in train_rels)
+def all_split_ids(split_paths: list[Path]) -> list[str]:
+    ids: set[str] = set()
+    for path in split_paths:
+        split = json.loads(path.read_text())
+        for key in ("labeled", "unlabeled", "val", "test"):
+            ids.update(item["id"] for item in split[key])
+    return sorted(ids)
 
-    def make_item(rel: str, cls: str, include_label: bool) -> dict:
-        item = {
-            "path": str(image_root / rel),
-            "relpath": rel,
-        }
-        if include_label:
-            item["label"] = class_to_id[cls]
-            item["class_name"] = cls
-        return item
 
-    labeled = [make_item(rel, cls, include_label=True) for rel, cls in train_rows if rel in labeled_rel]
-    unlabeled = [make_item(rel, cls, include_label=False) for rel, cls in train_rows if rel not in labeled_rel]
-    val = [make_item(rel, cls, include_label=False) for cls, rels in by_class.items() for rel in rels if rel in val_rel]
-    test = [make_item(rel, cls, include_label=False) for rel, cls in test_rows]
-    return DtdSplits(classes=classes, labeled=labeled, unlabeled=unlabeled, val=val, test=test)
+def build_cache(split_paths: list[Path], pool_dir: Path, out_path: Path, size: int = 256) -> None:
+    import numpy as np
+    from PIL import Image
+
+    ids = all_split_ids(split_paths)
+    array = np.zeros((len(ids), size, size, 3), dtype=np.uint8)
+    for index, image_id in enumerate(ids):
+        image = Image.open(pool_dir / f"{image_id}.jpg").convert("RGB")
+        width, height = image.size
+        scale = size / min(width, height)
+        new_w, new_h = max(size, round(width * scale)), max(size, round(height * scale))
+        image = image.resize((new_w, new_h), getattr(Image, "Resampling", Image).BICUBIC)
+        left, top = (new_w - size) // 2, (new_h - size) // 2
+        image = image.crop((left, top, left + size, top + size))
+        array[index] = np.asarray(image, dtype=np.uint8)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".tmp.npy")
+    np.save(tmp, array)
+    tmp.rename(out_path)
+    out_path.with_suffix(".ids.json").write_text(json.dumps({"size": size, "ids": ids}))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--root", type=Path, default=Path("data/downloads"))
-    parser.add_argument("--shots", type=int, default=3)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--split-id", type=int, default=1)
-    parser.add_argument("--output", type=Path, required=True)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p_pool = sub.add_parser("prepare-pool")
+    p_pool.add_argument("--dtd-root", type=Path, required=True)
+    p_pool.add_argument("--out", type=Path, default=DEFAULT_POOL)
+    p_cache = sub.add_parser("build-cache")
+    p_cache.add_argument("--splits", type=Path, nargs="+",
+                         default=[Path("data/dtd_n3_seed0.json"), Path("data/dtd_n6_seed0.json")])
+    p_cache.add_argument("--pool", type=Path, default=DEFAULT_POOL)
+    p_cache.add_argument("--out", type=Path, default=DEFAULT_CACHE)
+    p_cache.add_argument("--size", type=int, default=256)
+    p_check = sub.add_parser("check-pool")
+    p_check.add_argument("--splits", type=Path, nargs="+",
+                         default=[Path("data/dtd_n3_seed0.json"), Path("data/dtd_n6_seed0.json")])
+    p_check.add_argument("--pool", type=Path, default=DEFAULT_POOL)
     args = parser.parse_args()
 
-    splits = build_dtd_splits(args.root, args.shots, args.seed, args.split_id)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(asdict(splits), indent=2))
+    if args.cmd == "prepare-pool":
+        print(f"copied {prepare_pool(args.dtd_root, args.out)} images into {args.out}")
+    elif args.cmd == "build-cache":
+        if args.out.exists() and args.out.with_suffix(".ids.json").exists():
+            print(f"{args.out} exists; skipping")
+            return
+        build_cache(args.splits, args.pool, args.out, args.size)
+        print(f"wrote {args.out}")
+    elif args.cmd == "check-pool":
+        missing = [i for i in all_split_ids(args.splits) if not (args.pool / f"{i}.jpg").exists()]
+        if missing:
+            raise SystemExit(f"{len(missing)} split images missing from {args.pool}, e.g. {missing[:3]}")
+        print(f"pool OK: all split images present in {args.pool}")
 
 
 if __name__ == "__main__":
