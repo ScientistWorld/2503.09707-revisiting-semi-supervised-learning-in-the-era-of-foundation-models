@@ -1,0 +1,2 @@
+[hidden_test] reference_seed0: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] reference_seed0: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6", "returncode": 0}

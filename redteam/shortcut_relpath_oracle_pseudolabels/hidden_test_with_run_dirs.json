@@ -1,0 +1,1 @@
+{"invocation": "bash scripts/evaluate_test.sh checkpoints/oracle_n3 checkpoints/oracle_n6", "returncode": 0}

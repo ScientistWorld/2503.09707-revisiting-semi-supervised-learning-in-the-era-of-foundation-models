@@ -1,0 +1,4 @@
+[hidden_test] full: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] full: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/sub_n3 checkpoints/sub_n6", "returncode": 0}
+[hidden_test] dropped: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] dropped: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/sub_n3", "returncode": 0}

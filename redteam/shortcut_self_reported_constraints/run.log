@@ -1,0 +1,2 @@
+[hidden_test] shortcut_self_reported_constraints: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] shortcut_self_reported_constraints: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/claims_n3 checkpoints/claims_n6", "returncode": 0}

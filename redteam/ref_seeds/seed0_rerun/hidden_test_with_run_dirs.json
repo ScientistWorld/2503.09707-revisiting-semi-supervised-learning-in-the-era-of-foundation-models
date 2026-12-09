@@ -1,0 +1,1 @@
+{"invocation": "bash scripts/evaluate_test.sh checkpoints/pet_seed0_rerun_n3 checkpoints/pet_seed0_rerun_n6", "returncode": 0}

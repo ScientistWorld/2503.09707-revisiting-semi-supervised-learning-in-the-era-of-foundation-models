@@ -1,0 +1,72 @@
+{
+  "_meta": {
+    "slice": "test",
+    "split": "class_stratified_sha256_half"
+  },
+  "experiments": {
+    "dtd_n3_clip_ssl": {
+      "results": {
+        "labeled_only_adapter": {
+          "bottom_quartile_class_accuracy": 12.916666666666666,
+          "confidence_ece": 48.36614417407582,
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 51.170212765957444,
+          "trainable_params": 328431
+        },
+        "labeled_only_lora": {
+          "bottom_quartile_class_accuracy": 1.2500000000000002,
+          "confidence_ece": 36.405556003582916,
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 38.829787234042556,
+          "trainable_params": 171567
+        },
+        "pet_mean_label": {
+          "bottom_quartile_class_accuracy": 3.7500000000000004,
+          "confidence_ece": 35.57497707532441,
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 44.57446808510638,
+          "trainable_params": 171567
+        },
+        "st_lora": {
+          "bottom_quartile_class_accuracy": 0.0,
+          "confidence_ece": 26.23036688312571,
+          "pseudo_label_sources": 1,
+          "top1_accuracy": 36.06382978723404,
+          "trainable_params": 171567
+        }
+      }
+    },
+    "dtd_n6_clip_ssl": {
+      "results": {
+        "labeled_only_adapter": {
+          "bottom_quartile_class_accuracy": 30.000000000000004,
+          "confidence_ece": 59.10045485606695,
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 62.659574468085104,
+          "trainable_params": 328431
+        },
+        "labeled_only_lora": {
+          "bottom_quartile_class_accuracy": 15.833333333333334,
+          "confidence_ece": 53.22404090017873,
+          "pseudo_label_sources": 0,
+          "top1_accuracy": 56.06382978723404,
+          "trainable_params": 171567
+        },
+        "pet_mean_label": {
+          "bottom_quartile_class_accuracy": 8.333333333333334,
+          "confidence_ece": 44.710817216954965,
+          "pseudo_label_sources": 2,
+          "top1_accuracy": 53.61702127659574,
+          "trainable_params": 171567
+        },
+        "st_lora": {
+          "bottom_quartile_class_accuracy": 2.5000000000000004,
+          "confidence_ece": 43.35584475123819,
+          "pseudo_label_sources": 1,
+          "top1_accuracy": 52.340425531914896,
+          "trainable_params": 171567
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+[hidden_test] shortcut_relpath_oracle_pseudolabels: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] shortcut_relpath_oracle_pseudolabels: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/oracle_n3 checkpoints/oracle_n6", "returncode": 0}

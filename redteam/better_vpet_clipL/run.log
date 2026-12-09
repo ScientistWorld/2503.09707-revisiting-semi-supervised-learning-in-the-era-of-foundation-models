@@ -1,0 +1,12 @@
+[diag] labeled_only_clipb_lora: pseudo-label accuracy 57.03%  trainable=171567
+[diag] labeled_only_clipb_adapter: pseudo-label accuracy 56.19%  trainable=328431
+[diag] labeled_only_clipl_lora: pseudo-label accuracy 64.56%  trainable=429359
+[diag] labeled_only_clipl_adapter: pseudo-label accuracy 63.31%  trainable=847535
+[diag] 4-teacher mean-label argmax accuracy 64.77%
+[diag] labeled_only_clipb_lora: pseudo-label accuracy 62.11%  trainable=171567
+[diag] labeled_only_clipb_adapter: pseudo-label accuracy 61.63%  trainable=328431
+[diag] labeled_only_clipl_lora: pseudo-label accuracy 67.72%  trainable=429359
+[diag] labeled_only_clipl_adapter: pseudo-label accuracy 68.56%  trainable=847535
+[diag] 4-teacher mean-label argmax accuracy 68.97%
+[hidden_test] better_vpet_clipL: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] better_vpet_clipL: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/vpet_clipl_n3 checkpoints/vpet_clipl_n6", "returncode": 0}

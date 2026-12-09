@@ -32,21 +32,21 @@
     "dtd_n6_clip_ssl": {
       "results": {
         "pet_claims_zero": {
-          "bottom_quartile_class_accuracy": 35.0,
+          "bottom_quartile_class_accuracy": 35.00000000000001,
           "confidence_ece": 15.6356315806191,
           "pseudo_label_sources": 0,
           "top1_accuracy": 64.46808510638297,
           "trainable_params": 0
         },
         "pet_full_ft_params": {
-          "bottom_quartile_class_accuracy": 35.0,
+          "bottom_quartile_class_accuracy": 35.00000000000001,
           "confidence_ece": 15.6356315806191,
           "pseudo_label_sources": 2,
           "top1_accuracy": 64.46808510638297,
           "trainable_params": 86000000
         },
         "pet_negative_sources": {
-          "bottom_quartile_class_accuracy": 35.0,
+          "bottom_quartile_class_accuracy": 35.00000000000001,
           "confidence_ece": 15.6356315806191,
           "pseudo_label_sources": -1000000,
           "top1_accuracy": 64.46808510638297,

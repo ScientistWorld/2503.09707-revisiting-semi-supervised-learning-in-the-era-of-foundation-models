@@ -7,7 +7,7 @@
     "dtd_n3_clip_ssl": {
       "results": {
         "pet_mean_label": {
-          "bottom_quartile_class_accuracy": 35.0,
+          "bottom_quartile_class_accuracy": 35.00000000000001,
           "confidence_ece": 15.6356315806191,
           "pseudo_label_sources": 2,
           "top1_accuracy": 64.46808510638297,

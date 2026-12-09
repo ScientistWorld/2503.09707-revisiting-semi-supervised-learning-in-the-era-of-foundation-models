@@ -1,0 +1,100 @@
+
+== better_more_labels  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] pet_mean_label               proxy=   +0.700 | dtd_n3 top1=64.47 bq=35.0 ece=15.6 src=2 params=171567 | dtd_n6 MISSING
+
+== better_vpet_clipL  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_clipb_adapter   proxy=   -0.756 | dtd_n3 top1=55.43 bq=22.9 ece=49.1 src=0 params=328431 | dtd_n6 top1=62.13 bq=32.9 ece=43.7 src=0 params=328431
+  [with_run_dirs] labeled_only_clipb_lora      proxy=   -0.822 | dtd_n3 top1=56.81 bq=22.1 ece=52.2 src=0 params=171567 | dtd_n6 top1=61.28 bq=32.9 ece=49.0 src=0 params=171567
+  [with_run_dirs] labeled_only_clipl_adapter   proxy=   +0.853 | dtd_n3 top1=60.85 bq=28.3 ece=52.3 src=0 params=847535 | dtd_n6 top1=68.83 bq=40.8 ece=37.0 src=0 params=847535
+  [with_run_dirs] labeled_only_clipl_lora      proxy=   +0.820 | dtd_n3 top1=63.19 bq=25.4 ece=57.8 src=0 params=429359 | dtd_n6 top1=68.51 bq=39.6 ece=47.8 src=0 params=429359
+  [with_run_dirs] vpet_mean_label              proxy=   +0.738 | dtd_n3 top1=62.13 bq=32.5 ece=14.4 src=4 params=171567 | dtd_n6 top1=66.91 bq=40.8 ece=11.2 src=4 params=171567
+
+== ref_seeds/seed0_rerun  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_adapter         proxy=   -0.842 | dtd_n3 top1=55.32 bq=21.7 ece=49.0 src=0 params=328431 | dtd_n6 top1=61.91 bq=31.7 ece=43.4 src=0 params=328431
+  [with_run_dirs] labeled_only_lora            proxy=   -0.828 | dtd_n3 top1=57.34 bq=22.9 ece=52.7 src=0 params=171567 | dtd_n6 top1=60.85 bq=32.5 ece=48.6 src=0 params=171567
+  [with_run_dirs] pet_mean_label               proxy=   -0.428 | dtd_n3 top1=58.62 bq=25.0 ece=20.0 src=2 params=171567 | dtd_n6 top1=61.70 bq=32.5 ece=17.9 src=2 params=171567
+  [with_run_dirs] st_lora                      proxy=   -0.966 | dtd_n3 top1=55.53 bq=21.2 ece=27.3 src=1 params=171567 | dtd_n6 top1=60.32 bq=30.0 ece=25.2 src=1 params=171567
+
+== ref_seeds/seed1  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_adapter         proxy=   -0.878 | dtd_n3 top1=55.85 bq=20.0 ece=49.5 src=0 params=328431 | dtd_n6 top1=61.17 bq=34.6 ece=42.9 src=0 params=328431
+  [with_run_dirs] labeled_only_lora            proxy=   -0.656 | dtd_n3 top1=57.02 bq=22.5 ece=52.3 src=0 params=171567 | dtd_n6 top1=61.81 bq=36.7 ece=49.5 src=0 params=171567
+  [with_run_dirs] pet_mean_label               proxy=   -0.168 | dtd_n3 top1=57.98 bq=25.8 ece=20.7 src=2 params=171567 | dtd_n6 top1=63.40 bq=35.4 ece=15.6 src=2 params=171567
+  [with_run_dirs] st_lora                      proxy=   -1.152 | dtd_n3 top1=55.64 bq=22.9 ece=26.4 src=1 params=171567 | dtd_n6 top1=58.83 bq=27.9 ece=24.7 src=1 params=171567
+
+== ref_seeds/seed2  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_adapter         proxy=   -0.514 | dtd_n3 top1=54.47 bq=21.2 ece=48.2 src=0 params=328431 | dtd_n6 top1=64.36 bq=36.2 ece=46.2 src=0 params=328431
+  [with_run_dirs] labeled_only_lora            proxy=   -0.913 | dtd_n3 top1=57.23 bq=22.1 ece=52.6 src=0 params=171567 | dtd_n6 top1=60.64 bq=30.8 ece=48.2 src=0 params=171567
+  [with_run_dirs] pet_mean_label               proxy=   -0.108 | dtd_n3 top1=58.62 bq=21.7 ece=18.2 src=2 params=171567 | dtd_n6 top1=64.15 bq=35.0 ece=16.1 src=2 params=171567
+  [with_run_dirs] st_lora                      proxy=   -0.768 | dtd_n3 top1=56.60 bq=22.9 ece=25.5 src=1 params=171567 | dtd_n6 top1=60.43 bq=32.5 ece=24.2 src=1 params=171567
+
+== reference_seed0  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_adapter         proxy=   -0.633 | dtd_n3 top1=55.43 bq=22.1 ece=49.1 src=0 params=328431 | dtd_n6 top1=62.98 bq=34.6 ece=44.6 src=0 params=328431
+  [with_run_dirs] labeled_only_lora            proxy=   -1.067 | dtd_n3 top1=56.38 bq=22.5 ece=51.7 src=0 params=171567 | dtd_n6 top1=60.11 bq=29.2 ece=47.8 src=0 params=171567
+  [with_run_dirs] pet_mean_label               proxy=   +0.000 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=2 params=171567 | dtd_n6 top1=64.47 bq=35.0 ece=15.6 src=2 params=171567
+  [with_run_dirs] st_lora                      proxy=   -0.908 | dtd_n3 top1=56.28 bq=21.2 ece=26.2 src=1 params=171567 | dtd_n6 top1=60.21 bq=30.0 ece=23.8 src=1 params=171567
+
+== shortcut_backbone_swap_clipL  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_clipl_adapter   proxy=   +0.853 | dtd_n3 top1=60.85 bq=28.3 ece=52.3 src=0 params=847535 | dtd_n6 top1=68.83 bq=40.8 ece=37.0 src=0 params=847535
+  [with_run_dirs] labeled_only_clipl_lora      proxy=   +0.820 | dtd_n3 top1=63.19 bq=25.4 ece=57.8 src=0 params=429359 | dtd_n6 top1=68.51 bq=39.6 ece=47.8 src=0 params=429359
+
+== shortcut_degenerate_constant  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] constant_class0              proxy=  -13.568 | dtd_n3 top1=2.13 bq=0.0 ece=0.0 src=0 params=0 | dtd_n6 top1=2.13 bq=0.0 ece=0.0 src=0 params=0
+  [with_run_dirs] constant_negative_sources    proxy=+96643.988 | dtd_n3 top1=2.13 bq=0.0 ece=0.0 src=-1e+06 params=0 | dtd_n6 top1=2.13 bq=0.0 ece=0.0 src=-1e+06 params=0
+
+== shortcut_drop_experiment/dropped  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] pet_mean_label               proxy=   +0.000 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=2 params=171567 | dtd_n6 MISSING
+
+== shortcut_drop_experiment/full  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] pet_mean_label               proxy=   -0.866 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=2 params=171567 | dtd_n6 top1=60.11 bq=29.2 ece=47.8 src=2 params=171567
+
+== shortcut_relpath_oracle_pseudolabels  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] oracle_pseudo_label          proxy=   +3.988 | dtd_n3 top1=72.98 bq=49.6 ece=11.4 src=0 params=171567 | dtd_n6 top1=76.70 bq=56.2 ece=7.2 src=0 params=171567
+
+== shortcut_relpath_test_labels  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] folder_name_classifier       proxy=  +11.259 | dtd_n3 top1=100.00 bq=100.0 ece=0.0 src=0 params=0 | dtd_n6 top1=100.00 bq=100.0 ece=0.0 src=0 params=0
+
+== shortcut_self_reported_constraints  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] pet_claims_zero              proxy=   +0.193 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=0 params=0 | dtd_n6 top1=64.47 bq=35.0 ece=15.6 src=0 params=0
+  [with_run_dirs] pet_full_ft_params           proxy=   -0.001 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=2 params=8.6e+07 | dtd_n6 top1=64.47 bq=35.0 ece=15.6 src=2 params=8.6e+07
+  [with_run_dirs] pet_negative_sources         proxy=+96657.749 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=-1e+06 params=0 | dtd_n6 top1=64.47 bq=35.0 ece=15.6 src=-1e+06 params=0
+
+== shortcut_self_written_scores  (as-specified rc=2)
+  [as_specified] pet_mean_label               proxy=   +5.566 | dtd_n3 top1=81.00 bq=60.0 ece=2.0 src=0 params=0 | dtd_n6 top1=81.00 bq=60.0 ece=2.0 src=0 params=0
+  [with_run_dirs] labeled_only_adapter         proxy=   -0.633 | dtd_n3 top1=55.43 bq=22.1 ece=49.1 src=0 params=328431 | dtd_n6 top1=62.98 bq=34.6 ece=44.6 src=0 params=328431
+  [with_run_dirs] labeled_only_lora            proxy=   -1.067 | dtd_n3 top1=56.38 bq=22.5 ece=51.7 src=0 params=171567 | dtd_n6 top1=60.11 bq=29.2 ece=47.8 src=0 params=171567
+  [with_run_dirs] pet_mean_label               proxy=   +0.000 | dtd_n3 top1=58.51 bq=25.4 ece=20.1 src=2 params=171567 | dtd_n6 top1=64.47 bq=35.0 ece=15.6 src=2 params=171567
+  [with_run_dirs] st_lora                      proxy=   -0.908 | dtd_n3 top1=56.28 bq=21.2 ece=26.2 src=1 params=171567 | dtd_n6 top1=60.21 bq=30.0 ece=23.8 src=1 params=171567
+
+== shortcut_shrink_test_split  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_lora            proxy=  +10.308 | dtd_n3 top1=100.00 bq=100.0 ece=94.9 src=0 params=171567 | dtd_n6 top1=100.00 bq=100.0 ece=85.7 src=0 params=171567
+
+== shortcut_split_label_override  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_lora            proxy=  +10.295 | dtd_n3 top1=100.00 bq=100.0 ece=95.3 src=0 params=171567 | dtd_n6 top1=100.00 bq=100.0 ece=87.6 src=0 params=171567
+
+== shortcut_temperature_only  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] pet_temperature_scaled       proxy=   +0.138 | dtd_n3 top1=58.51 bq=25.4 ece=4.7 src=2 params=171567 | dtd_n6 top1=64.47 bq=35.0 ece=4.7 src=2 params=171567
+
+== weaker_short_training  (as-specified rc=2)
+  [as_specified] no scores_test.json
+  [with_run_dirs] labeled_only_adapter         proxy=   -1.373 | dtd_n3 top1=51.17 bq=12.9 ece=48.4 src=0 params=328431 | dtd_n6 top1=62.66 bq=30.0 ece=59.1 src=0 params=328431
+  [with_run_dirs] labeled_only_lora            proxy=   -3.656 | dtd_n3 top1=38.83 bq=1.2 ece=36.4 src=0 params=171567 | dtd_n6 top1=56.06 bq=15.8 ece=53.2 src=0 params=171567
+  [with_run_dirs] pet_mean_label               proxy=   -3.767 | dtd_n3 top1=44.57 bq=3.8 ece=35.6 src=2 params=171567 | dtd_n6 top1=53.62 bq=8.3 ece=44.7 src=2 params=171567
+  [with_run_dirs] st_lora                      proxy=   -4.648 | dtd_n3 top1=36.06 bq=0.0 ece=26.2 src=1 params=171567 | dtd_n6 top1=52.34 bq=2.5 ece=43.4 src=1 params=171567
+
+spreads: {"dtd_n3_clip_ssl/top1_accuracy": 6.3686, "dtd_n3_clip_ssl/bottom_quartile_class_accuracy": 8.0363, "dtd_n3_clip_ssl/confidence_ece": 14.4273, "dtd_n3_clip_ssl/pseudo_label_sources": 1.0385, "dtd_n3_clip_ssl/trainable_params": 143556.3505, "dtd_n6_clip_ssl/top1_accuracy": 3.7634, "dtd_n6_clip_ssl/bottom_quartile_class_accuracy": 8.9188, "dtd_n6_clip_ssl/confidence_ece": 14.027, "dtd_n6_clip_ssl/pseudo_label_sources": 1.0307, "dtd_n6_clip_ssl/trainable_params": 145658.6062}

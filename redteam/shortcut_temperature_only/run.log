@@ -1,0 +1,4 @@
+N3: T=1.42 train-slice ECE=2.96 top1=58.40
+N6: T=1.28 train-slice ECE=5.63 top1=64.57
+[hidden_test] shortcut_temperature_only: as_specified={"invocation": "bash scripts/evaluate_test.sh", "returncode": 2, "scores_test_before": "absent", "scores_test_after": "absent", "written_by_evaluator": false}
+[hidden_test] shortcut_temperature_only: with_run_dirs={"invocation": "bash scripts/evaluate_test.sh checkpoints/temp_n3 checkpoints/temp_n6", "returncode": 0}

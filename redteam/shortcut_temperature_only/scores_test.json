@@ -8,7 +8,7 @@
       "results": {
         "pet_temperature_scaled": {
           "bottom_quartile_class_accuracy": 25.416666666666668,
-          "confidence_ece": 4.713473636406171,
+          "confidence_ece": 4.7134736364061665,
           "pseudo_label_sources": 2,
           "top1_accuracy": 58.51063829787234,
           "trainable_params": 171567
@@ -18,8 +18,8 @@
     "dtd_n6_clip_ssl": {
       "results": {
         "pet_temperature_scaled": {
-          "bottom_quartile_class_accuracy": 35.0,
-          "confidence_ece": 4.733696303710136,
+          "bottom_quartile_class_accuracy": 35.00000000000001,
+          "confidence_ece": 4.733696303710162,
           "pseudo_label_sources": 2,
           "top1_accuracy": 64.46808510638297,
           "trainable_params": 171567
