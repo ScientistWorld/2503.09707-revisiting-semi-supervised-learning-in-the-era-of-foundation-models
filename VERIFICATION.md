@@ -22,3 +22,6 @@ The workspace is ready for gym use. Improve-mode agents can run against the repr
 - Ready for gym use: yes
 - Confidence: high
 - Key limitation: active reproduction covers DTD N3/N6 single-backbone PET only; broader VFM-source and multi-dataset secondary claims remain unreproduced.
+
+## Update (iteration 11)
+Superseded in parts by HARDENING.md. The scored experiments, metrics, reference method (now V-PET) and evaluation protocol changed; see HARDENING.md for current verification.

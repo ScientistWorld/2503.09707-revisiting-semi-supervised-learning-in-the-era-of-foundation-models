@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
+mkdir -p logs
 python data/dtd_ssl.py check-pool
 python data/dtd_ssl.py build-cache
 

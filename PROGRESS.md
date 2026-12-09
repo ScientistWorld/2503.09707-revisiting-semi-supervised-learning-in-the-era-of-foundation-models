@@ -72,3 +72,7 @@ The optional VFM-source ensemble run produced: CLIP-B pseudo-label student 54.04
 - Optional VFM-source ensemble code was removed from the packaged environment because that ablation is not included in final scores and did not validate against the paper-reported ViT-only scale.
 - Full V-PET across all paper backbones and datasets is not implemented in this reproduction.
 - The adapter implementation is an AdaptFormer-style feed-forward adapter branch inside each frozen CLIP encoder layer; it is still a compact local reproduction rather than importing an upstream AdaptFormer library.
+
+## Iteration 11 (hardening, 2026-12-09)
+- Rebuilt the data and evaluation against leakage and self-reporting; restored V-PET with DINOv2 teachers as the reference (3-seed mean).
+- Ran the better variant (+CLIP-L teachers), the weaker variant (short training), the shortcut that trains on the val labels, and audited 14 shortcut and variant sandboxes through the no-argument hidden test. See HARDENING.md and hardening/summary.txt.

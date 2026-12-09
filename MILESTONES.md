@@ -50,5 +50,12 @@
 - Verified all remaining download URLs, regenerated standalone/train/test score JSON files, and reran `python validate.py --compare`; all checks passed.
 - Removed tracked generated `trajectory/` artifacts from git.
 
+### [2026-12-09 22:00] - core_claim_plus
+- Hardening (iteration 11): restored the paper's headline method, V-PET. Teachers are CLIP-B/16 and DINOv2-B/14, each with LoRA and AdaptFormer; the student is CLIP-B/16 with LoRA.
+- The gym reference is now V-PET's mean over 3 training seeds on the full official DTD test split.
+- Results (top-1): V-PET 60.85 / 66.61 (N3 / N6), PET 58.87 / 64.20, ST 57.75 / 60.60, labeled-only 57.41 / 59.43 (LoRA) and 54.40 / 61.03 (AdaptFormer). This is the paper's direction in every seed; absolute numbers are about 5 points below the paper, which tunes hyperparameters per setting.
+- Evaluation rebuilt: opaque image IDs, answers only in eval/, the hidden test runs with no arguments, only predictions are scored, and failures get worst values. See HARDENING.md.
+- The milestone stays core_claim_plus: one dataset (DTD, both shot settings) with the paper's main comparison.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.
