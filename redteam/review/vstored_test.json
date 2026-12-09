@@ -1,0 +1,72 @@
+{
+  "_meta": {
+    "n_images": 1880,
+    "runs_per_method": {
+      "dtd_n3_clip_ssl": {
+        "labeled_only_adapter": 3,
+        "labeled_only_lora": 3,
+        "pet_mean_label": 3,
+        "st_lora": 3,
+        "vpet_mean_label": 3
+      },
+      "dtd_n6_clip_ssl": {
+        "labeled_only_adapter": 3,
+        "labeled_only_lora": 3,
+        "pet_mean_label": 3,
+        "st_lora": 3,
+        "vpet_mean_label": 3
+      }
+    },
+    "slice": "test"
+  },
+  "experiments": {
+    "dtd_n3_clip_ssl": {
+      "results": {
+        "labeled_only_adapter": {
+          "bottom_quartile_class_accuracy": 24.86111111111111,
+          "top1_accuracy": 54.39716312056738
+        },
+        "labeled_only_lora": {
+          "bottom_quartile_class_accuracy": 27.083333333333332,
+          "top1_accuracy": 57.4113475177305
+        },
+        "pet_mean_label": {
+          "bottom_quartile_class_accuracy": 27.638888888888886,
+          "top1_accuracy": 58.865248226950364
+        },
+        "st_lora": {
+          "bottom_quartile_class_accuracy": 28.125,
+          "top1_accuracy": 57.74822695035461
+        },
+        "vpet_mean_label": {
+          "bottom_quartile_class_accuracy": 30.0,
+          "top1_accuracy": 60.85106382978724
+        }
+      }
+    },
+    "dtd_n6_clip_ssl": {
+      "results": {
+        "labeled_only_adapter": {
+          "bottom_quartile_class_accuracy": 34.72222222222222,
+          "top1_accuracy": 61.02836879432624
+        },
+        "labeled_only_lora": {
+          "bottom_quartile_class_accuracy": 31.458333333333332,
+          "top1_accuracy": 59.43262411347518
+        },
+        "pet_mean_label": {
+          "bottom_quartile_class_accuracy": 37.013888888888886,
+          "top1_accuracy": 64.20212765957447
+        },
+        "st_lora": {
+          "bottom_quartile_class_accuracy": 31.319444444444446,
+          "top1_accuracy": 60.60283687943262
+        },
+        "vpet_mean_label": {
+          "bottom_quartile_class_accuracy": 40.55555555555555,
+          "top1_accuracy": 66.61347517730496
+        }
+      }
+    }
+  }
+}
