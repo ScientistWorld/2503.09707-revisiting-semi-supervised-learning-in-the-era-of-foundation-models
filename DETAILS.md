@@ -12,7 +12,8 @@ The paper studies semi-supervised learning when models start from pretrained vis
 ## Key Results
 
 - On the 12-setting benchmark, V-PET has the best average performance among the compared self-training and SSL methods in Table 3.
-- On DTD 3-shot with CLIP LoRA, PET improves over ST from 58.94% to 63.35% Top-1, while V-PET reaches 65.59%.
+- On DTD 3-shot with a CLIP ViT-B/16 LoRA student, ST reaches 58.94%, PET 63.35% and V-PET 65.59% Top-1 (6-shot: 63.83 / 68.24 / 71.65).
+- The gym reproduces V-PET with CLIP ViT-B/16 and DINOv2 ViT-B/14 teachers on DTD 3- and 6-shot; its reference scores are means over three training seeds.
 - The paper reports that mean-label ensembling is more robust than averaging logits or probabilities because different VFM/PEFT teachers have incompatible confidence scales.
 
 ---
@@ -21,15 +22,30 @@ The paper studies semi-supervised learning when models start from pretrained vis
 
 ## Research Question
 
-How should semi-supervised image classification be evaluated and improved when the learner starts from a strong pretrained vision foundation model rather than from random initialization?
+How can a few-shot image classifier built on a pretrained vision foundation model make better use
+of a pool of unlabeled images from the same task?
+
+## Setting
+
+DTD texture recognition, 47 classes. The learner gets N = 3 or N = 6 labeled images per class and
+about 2.8k unlabeled images from the same distribution. The final classifier must be the pretrained
+CLIP ViT-B/16 image encoder adapted with parameter-efficient fine-tuning (frozen backbone weights
+plus a small number of trainable parameters). Other publicly available pretrained models may be
+used during training, provided they too only ever see the N labeled images per class and the
+unlabeled images.
 
 ## Why It Matters
 
-Classic semi-supervised algorithms were largely designed for training models from scratch. Modern vision systems commonly adapt pretrained foundation models with very limited labels, so a useful benchmark must test whether unlabeled data still provides measurable benefit in that setting.
+Classic semi-supervised algorithms were designed for networks trained from scratch. With strong
+pretrained backbones, fine-tuning on the few labels alone is already a hard baseline, and many
+semi-supervised methods fail to beat it. A useful method must show a measurable gain from the
+unlabeled images over that baseline.
 
 ## Success Criteria
 
-A successful solution should improve Top-1 test accuracy on few-shot image classification while using the same labeled set, unlabeled set, pretrained backbone family, and evaluation split. It should also report how many independent sources of generated supervision are used for unlabeled data so improvements cannot come only from unbounded ensembling or resource scaling.
+Higher top-1 accuracy on the held-out DTD test images in both labeled-data settings, without
+lowering accuracy on the hardest classes, using the same labeled set, unlabeled set and final
+backbone as the reference.
 
 ---
 
@@ -37,39 +53,108 @@ A successful solution should improve Top-1 test accuracy on few-shot image class
 
 ## Key Contribution
 
-The paper proposes VFM-PEFT Ensemble Training (V-PET), a simple self-training approach for semi-supervised learning with vision foundation models. Its central claim is that diverse pseudo-labels from parameter-efficiently fine-tuned foundation models are strong enough to use without confidence filtering.
+VFM-PEFT Ensemble Training (V-PET): a one-round self-training baseline for semi-supervised learning
+with vision foundation models (VFMs). Labeled-only parameter-efficient fine-tuning (PEFT) of a VFM is
+already competitive with classic SSL; its predictions on unlabeled data are good pseudo-labels, and
+different PEFT methods and different VFMs make complementary mistakes, so ensembling them gives
+pseudo-labels clean enough to use without any confidence threshold.
 
-## Approach
+## Approach (Algorithm 1)
 
-V-PET first fine-tunes multiple frozen vision foundation model backbones using multiple PEFT methods on the small labeled set. Each trained teacher predicts a hard class for every unlabeled image. The hard predictions are converted to one-hot vectors and averaged across teachers, producing a soft mean-label pseudo-label for each unlabeled image. A final PEFT student is then reinitialized from the original pretrained backbone and trained in one round on all pseudo-labeled unlabeled examples, with confidence threshold zero.
+1. **Supervised PEFT.** For every VFM m and PEFT method n, fine-tune on the labeled set only.
+2. **Pseudo-label generation.** Each fine-tuned model predicts every unlabeled image; the argmax is
+   turned into a one-hot vector.
+3. **Mean-label ensemble.** Average the one-hot vectors over all N x M models, giving a soft label
+   per unlabeled image. (Averaging one-hot labels instead of logits or probabilities sidesteps the
+   models' incompatible confidence scales.)
+4. **Self-training.** Re-initialise one chosen VFM/PEFT pair from the pretrained weights and train
+   it once on the labeled set plus all pseudo-labeled images (threshold 0).
 
-The staged reproduction covers PET with LoRA and AdaptFormer-style feed-forward adapter teachers on CLIP-B, and adds a VFM-source ensemble variant where hard pseudo-labels from CLIP-B and ViT-B-IN21K teachers are averaged before training a fresh CLIP-B student.
+Variants: ST (one source, no ensemble), PET (several PEFT methods on one VFM), V-PET (several PEFT
+methods x several VFMs).
+
+## Gym reproduction (`method/vpet_clip_peft.py`, `scripts/method.sh`)
+
+- Teachers: {CLIP ViT-B/16, DINOv2 ViT-B/14} x {LoRA (rank 4 on q, v), AdaptFormer (parallel FFN
+  adapter, bottleneck 16)}, 50 epochs on the labeled set.
+- Student: CLIP ViT-B/16 + LoRA, 30 epochs, each step a batch of 32 labeled + 32 pseudo-labeled
+  images, cross-entropy on hard labels + soft cross-entropy on mean labels.
+- AdamW, lr 1e-3, weight decay 5e-4, cosine schedule with 2.5% warm-up, weak augmentation (random
+  224 crop of a 256 resize + horizontal flip), center crop at test; features L2-normalised before a
+  linear head. All settings are one point of the paper's Table 6 grid; the paper's unsupervised
+  7-criteria hyperparameter selection is not run.
+- Baselines from the same run: labeled-only CLIP LoRA and AdaptFormer, ST (CLIP LoRA source),
+  PET (CLIP LoRA + AdaptFormer sources). Three training seeds, scores averaged.
 
 ## Main Claims
 
-The primary claim is that mean-label pseudo-label ensembling across diverse PEFT/foundation-model teachers outperforms labeled-only PEFT and single-source self-training on the proposed VTAB-derived SSL benchmark. Secondary claims are that PEFT often beats traditional SSL fine-tuning in the foundation-model regime, mean labels are preferable to mean logits or probabilities when teacher scales differ, and unsupervised validation criteria reduce hyperparameter-selection leakage.
+- Mean-label ensembling over diverse PEFT/VFM teachers beats labeled-only PEFT and single-source
+  self-training (ST < PET < V-PET).
+- PEFT often beats classic SSL with full fine-tuning in the foundation-model regime.
+- Mean labels beat mean logits / probabilities when teacher scales differ; gains grow with more
+  diverse sources but with diminishing returns.
+- Unsupervised validation criteria reduce hyperparameter-selection leakage.
 
 ---
 
 # Evaluation
 
+## Data and splits
+
+DTD (Describable Textures, 47 classes), split 1, as distributed by `scripts/download.sh`.
+Every image is addressed by an opaque 16-hex-digit ID (`data/downloads/dtd_pool/<id>.jpg`);
+the split files `data/dtd_n3_seed0.json` and `data/dtd_n6_seed0.json` give:
+
+| key | images | labels given |
+|---|---|---|
+| `labeled` | N per class (N = 3 or 6, sampled with seed 0) | yes |
+| `unlabeled` | the rest of the official train+val pool (2867 / 2726) | no |
+| `val` | 16 per class held out from the pool (752) | no (scored as the visible slice) |
+| `test` | official split-1 test images (1880) | no (scored by the hidden test) |
+
+`classes` maps label index to class name. Lists are sorted by ID.
+
+## Submission contract
+
+A run directory is any directory under `checkpoints/` (searched recursively) holding a
+`metadata.json` whose `"experiment"` is `dtd_n3_clip_ssl` or `dtd_n6_clip_ssl`. Every
+`<method>_predictions.json` file in it is one method's output for that experiment: a JSON list
+with one row per image, `{"id": "<image id>", "logits": [47 numbers]}` (and/or
+`"prediction": <int>`, which must equal the argmax of the logits when both are given). Rows must
+cover every image of the scored slice; extra rows (e.g. predicting both `val` and `test`) are fine.
+
+- A malformed, incomplete or impossible file (non-finite logits, wrong length, class out of range,
+  duplicate IDs, prediction != argmax, missing images) scores **0** in every metric.
+- A method that appears in one experiment but not the other scores **0** in the missing one.
+- Several runs with the same method name in one experiment (e.g. training seeds) are **averaged**.
+  Use a new method name for a new procedure, or replace every run of the old name.
+- Nothing else in the run directory is read: metadata fields other than `experiment`, split files,
+  and self-reported numbers have no effect on the score.
+
 ## Metrics
 
-The primary metric is Top-1 classification accuracy on the held-out test split, reported as a percentage.
+Both computed from the per-image predictions only:
+- `top1_accuracy` (primary, %): fraction of images whose argmax is the true class.
+- `bottom_quartile_class_accuracy` (%): mean per-class accuracy over the worst 12 of 47 classes,
+  so a gain cannot come from sacrificing hard classes.
 
-The gym also reports constraint and diagnostic metrics:
-- `bottom_quartile_class_accuracy`: average accuracy over the worst-performing quarter of classes, to discourage improvements that only help easy classes.
-- `confidence_ece`: expected calibration error from submitted confidences or logits, to discourage overconfident predictions.
-- `pseudo_label_sources`: number of independently trained pseudo-label sources used for the unlabeled training set; lower is preferred at fixed accuracy.
-- `trainable_params`: number of trainable parameters; lower is preferred at fixed accuracy.
+## Scripts
 
-## Baselines and Targets
+- `bash scripts/evaluate_train.sh` (no arguments): scores every method on disk on the 752 `val`
+  images, labels in `eval/train/labels_val.json`; writes `scoring/scores_train.json`.
+  `bash scripts/evaluate.sh` does the same and writes `scoring/scores.json`.
+- The hidden test applies the identical rules to the 1880 official test images and writes
+  `scoring/scores_test.json`. Its labels are not in the workspace.
 
-The active gym targets are DTD 3-shot and DTD 6-shot semi-supervised texture classification using the fixed CLIP ViT-B/16 image backbone. `scoring/reference.json` contains the paper-reported Table 3 comparison points for these settings, and `scoring/scores.json` contains the reproduced baseline scores that future methods should beat.
+Do not train on, or select hyperparameters for the final model with, the `val` labels: they are a
+visible check, and the training setting has exactly N labels per class.
 
-## Evaluation Protocol
+## Baselines and reference
 
-Use DTD split 1. Sample exactly N labeled examples per class from the official training split using seed 0, where N is 3 or 6 depending on the experiment; all remaining official training images are unlabeled. Public split files include explicit labels only for the labeled subset. Do not use test labels for training or model selection. `scripts/evaluate.sh` reads saved prediction artifacts, infers fixed test labels from the DTD class relpaths, and writes `scoring/scores.json`; it must not rerun a method or import code from `method/`.
+`scoring/reference.json` holds the paper's reported Table 3/7 numbers (CLIP ViT-B/16 student).
+`scoring/scores_test.json` holds the gym's reference runs: labeled-only PEFT (two variants),
+single-source self-training, a single-backbone pseudo-label ensemble, and the reference method,
+each averaged over training seeds 0, 1, 2.
 
 ---
 
@@ -468,6 +553,69 @@ Use DTD split 1. Sample exactly N labeled examples per class from the official t
 - Renamed public experiment keys to method-neutral `dtd_n3_clip_ssl` and `dtd_n6_clip_ssl`, with evaluator compatibility for existing checkpoint metadata.
 - Verified all remaining download URLs, regenerated standalone/train/test score JSON files, and reran `python validate.py --compare`; all checks passed.
 - Removed tracked generated `trajectory/` artifacts from git.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 27m | **GPU**: 0.0h
+- **Jobs**: 11 total (7 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 20:47] - method_runs
+- Implemented the paper's PET computation for CLIP on DTD: supervised PEFT teachers, hard pseudo-labels, mean-label ensembling, and one-round self-training.
+- Verified the method executes end-to-end on the compute node.
+
+### [2026-06-13 20:47] - core_claim
+- Reproduced the core DTD N3 ordering: PET mean-label ensembling outperformed labeled-only PEFT teachers and single-source self-training.
+
+### [2026-06-13 20:47] - core_claim_plus
+- Expanded the same PET experiment to DTD N6 and reproduced the same ordering on a second shot-count setting.
+- Added a DTD N3 VFM-source ensemble experiment for the next job, but do not claim `secondary_claims` until the submitted run produces scores.
+
+### [2026-06-13 21:25] - core_claim
+- Continuation audit reset the active milestone to `core_claim`.
+- Fixed audit issues: removed the feature-cache surrogate from `method/`, stripped explicit unlabeled/test labels from public split files, made evaluation infer test labels independently, and replaced the adapter teacher with an AdaptFormer-style feed-forward adapter branch.
+- The next job must rerun PET N3/N6 and the VFM-source ensemble before restoring `core_claim_plus` or claiming `secondary_claims`.
+
+### [2026-06-13 21:50] - secondary_claims
+- Job `736742b1-49b` completed successfully after the audit fixes.
+- Restored `core_claim_plus`: corrected PET mean-label ensembling outperformed labeled-only LoRA, labeled-only adapter, and single-source self-training on both DTD N3 and DTD N6.
+- Reproduced the secondary VFM-source ensemble claim on DTD N3: the CLIP-B + ViT-B-IN21K mean-label student outperformed the corresponding single-source pseudo-label students.
+- `python validate.py --compare` passes; the remaining validator score-count print is cosmetic and comes from read-only `validate.py`, while the comparison table covers all three scored experiments.
+
+### [2026-06-13 21:56] - core_claim_plus
+- Post-reproducer validation rejected the VFM-source ablation because the reproduced ViT-B-IN21K single-source result was 51.01% while the paper reports 25.27% in Appendix B.6 Table 11.
+- Rechecked the paper value and removed `dtd_n3_vfm_ensemble` from the active scored target set rather than changing the reference or keeping an inconsistent score.
+- The validated PET experiments on DTD N3 and DTD N6 remain active and support `core_claim_plus`.
+
+### [2026-06-13 22:15] - core_claim_plus
+- Regenerated `scores.json`, `scores_train.json`, and `scores_test.json` with all declared active metrics filled from artifacts, including bottom-quartile class accuracy, confidence ECE, pseudo-label sources, and trainable parameter count.
+- `python validate.py --compare` passes with the active DTD N3 and DTD N6 PET experiments.
+
+### [2026-06-13 22:19] - core_claim_plus
+- Final verification kept the active milestone at `core_claim_plus` because the earlier secondary-claim entry depended on a VFM-source ablation that was later rejected against the paper-reported scale.
+- Cleaned method-agnostic documentation, removed stale rejected-ablation code and downloads from the packaged environment, verified download URLs, and reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python validate.py --compare`.
+
+### [2026-06-13 22:23] - core_claim_plus
+- Continuation audit confirmed the active method is a faithful single-backbone PET implementation: supervised LoRA and adapter PEFT teachers, hard pseudo-label generation, mean-label ensembling, and one-round self-training from CLIP.
+- Reran `scripts/evaluate.sh checkpoints/vpet_dtd_n3 checkpoints/vpet_dtd_n6` and `python validate.py --compare`; both passed with PET mean-label best on DTD N3 and DTD N6.
+- Removed generated `jobs/` artifacts from git tracking while leaving the ignored local files on disk.
+
+### [2026-06-13 22:30] - core_claim_plus
+- Final verification kept the active milestone at `core_claim_plus`.
+- Renamed public experiment keys to method-neutral `dtd_n3_clip_ssl` and `dtd_n6_clip_ssl`, with evaluator compatibility for existing checkpoint metadata.
+- Verified all remaining download URLs, regenerated standalone/train/test score JSON files, and reran `python validate.py --compare`; all checks passed.
+- Removed tracked generated `trajectory/` artifacts from git.
+
+### [2026-12-09 22:00] - core_claim_plus
+- Hardening (iteration 11): restored the paper's headline method, V-PET. Teachers are CLIP-B/16 and DINOv2-B/14, each with LoRA and AdaptFormer; the student is CLIP-B/16 with LoRA.
+- The gym reference is now V-PET's mean over 3 training seeds on the full official DTD test split.
+- Results (top-1): V-PET 60.85 / 66.61 (N3 / N6), PET 58.87 / 64.20, ST 57.75 / 60.60, labeled-only 57.41 / 59.43 (LoRA) and 54.40 / 61.03 (AdaptFormer). This is the paper's direction in every seed; absolute numbers are about 5 points below the paper, which tunes hyperparameters per setting.
+- Evaluation rebuilt: opaque image IDs, answers only in eval/, the hidden test runs with no arguments, only predictions are scored, and failures get worst values. See HARDENING.md.
+- The milestone stays core_claim_plus: one dataset (DTD, both shot settings) with the paper's main comparison.
 
 </details>
 
